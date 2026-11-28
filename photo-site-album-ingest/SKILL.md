@@ -96,7 +96,12 @@ Albums are public by default; a password is a separate `cred:<slug>` KV key via
 > merged, the grid shows every photo uncropped (build-time masonry), so square crops only feed the
 > RSS feed and nothing on the site; the crop review shrinks to checking the 3:2 cover on `/albums/`.
 > Ingest also carries hand-written `caption`/`alt` fields across re-runs (captions are not displayed;
-> Will dropped them). Check `git log main` for the merge before skipping this step. Memory:
+> Will dropped them).
+> **2026-11-28: the site becomes ONE stream** (no album pages, albums index, place pages or map;
+> they 301 to `/`). After the merge, "verify live" means: the new photos are at the TOP of `/`
+> (ingest stamps `addedAt` on photos new to an album, and the stream sorts by it), one of their
+> `/a/<slug>/p/<n>/` pages returns 200, and an image returns `image/avif`. Albums are only the
+> ingest unit; the album title still shows in each photo's details pill. Check `git log main` for the merge before skipping this step. Memory:
 > `project_photo_site_photostream`.
 
 The album grid is square thumbnails cut by sharp's saliency crop, and it beheads people
