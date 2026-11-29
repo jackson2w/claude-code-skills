@@ -94,6 +94,14 @@ both a later `.env` scrub and a provider-side key rotation. Always set new crede
 via the Agent Vault CLI (or hand-edit `.env` yourself) — never relay a real secret value through
 a message to the agent.
 
+## hermes has MagicDNS off: fleet names don't resolve there (2026-11-28)
+
+Servers run `accept-dns=false`, so on hermes `ssh hermes-remote@ansible-ctrl` fails with "Could not resolve
+hostname" (6 failed Chuka skill calls in one evening before anyone noticed; the agent reported them as
+transient). Don't turn MagicDNS back on: pin the name in the hermes user's `~/.ssh/config` (`Host ansible-ctrl`
+/ `HostName <its 100.x Tailscale IP>`; hermes-ansible `hermes-fleet-ssh-key-install.yml`) and use the alias in
+every skill and cron prompt. Check with `sudo -u hermes ssh -G ansible-ctrl | grep ^hostname`.
+
 ## Native scheduling: `hermes cron`
 
 Hermes ships a full first-party cron system — durable (tracked in `~/.hermes/cron/*.db` with
@@ -173,6 +181,11 @@ before trusting a cron test:**
   on the job's `last_run_at` when `last_status` is `error` (capped at 3 per wake, stored so the output
   stays stable between failures). Also give one item per run: a three-item run took 78 min on glm-5.3.
   The first tick of a new monitor job is a baseline run with the LLM (it ran and stalled here too).
+- **A once-a-day digest job (2026-11-28, `followup-driver`):** the scheduler wakes the agent only when the
+  monitor's stdout differs from the last run (and on the first run). So print the day's list **with today's
+  date in it** (a new date = a new wake, even when the items are unchanged), and a constant `NONE` on empty
+  days (identical every day = no wake, no model call). The first empty day still wakes once (first run, or the
+  change from yesterday's list), so the prompt must also say "if it says NONE, reply exactly `[SILENT]`".
 - Separately (not a monitor-script issue): `--deliver telegram` on a `hermes cron create` job
   can silently fail to resolve a delivery target (`hermes cron list` shows "⚠ Delivery failed:
   no delivery target resolved for deliver=telegram") even on a job that completes `ok` —

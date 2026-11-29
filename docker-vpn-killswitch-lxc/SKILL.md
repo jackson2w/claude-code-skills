@@ -145,7 +145,10 @@ Using the IP avoids DNS. Here this is `media_vpn_egress` in the homelab sweep's 
 (daily drift check), drilled 2026-10-24 by stopping `wg-quick@wg-proton`.
 
 Also check that any yt-dlp bundled in an image is fresh. MeTube's sat 63 days old after the build;
-YouTube breaks old yt-dlp within weeks. Pinchflat updates its own.
+YouTube breaks old yt-dlp within weeks. (Pinchflat updated its own; it was retired 2026-11-28, when MeTube's
+subscriptions took over its one playlist: `SUBSCRIPTION_DEFAULT_CHECK_INTERVAL` in minutes, and
+`OUTPUT_TEMPLATE_PLAYLIST` for flat, dated, id-tagged filenames Jellyfin can list as episodes. A retired
+service can stay in the compose file under `profiles: ["retired"]` until removal, so `up -d` skips it.)
 
 ## Gotchas
 

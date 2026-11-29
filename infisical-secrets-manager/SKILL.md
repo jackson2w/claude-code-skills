@@ -175,6 +175,27 @@ for `/api/status` and checks the migration line. Schema migrations are one-way: 
 compose plus the dump. The whole fleet's fetches fail for the ~30 s restart, so stay clear of the
 02:30–03:30 CT backup hour. v0.162.20 → v0.165.16 on 2026-10-06 took 32 s with zero error logs. v0.165.16 → v0.167.10 on 2026-11-16 (playbook 113 s end to end, 0 error logs, 0 "policy not migrated"). **From v0.167.8, reading audit logs (API and UI) needs a paid licence** on self-hosted; nothing in the fleet reads them, Will accepted losing the UI page. Most v0.166–0.167 breaking changes are Infisical's *built-in* Agent Vault, PKI and approval policies, which this fleet does not use (our Agent Vault is the separate product). **The restart window fails every wrapped timer job that fires during it** (11-16: post-reboot-verify, roaming-dns-canary, wan-failover-watch, wp-static-publish). watcher-failed-notify does not page on a single failure; afterwards run `systemctl reset-failed <unit>; systemctl start <unit>` on each so `systemctl --failed` is clean, then check a fetch from ansible-ctrl and hermes (`infisical-wrapper.sh restic cat config`).
 
+## Postgres major upgrade (14 → 16, 2026-11-28)
+
+Postgres 14 went EOL 2026-11-12; Infisical documents 16 as its tested version (17 was the first plan;
+check their self-hosting docs before going past their number). A new major can't open the old data
+directory, so: `drill-mark start` (the fleet's fetches fail meanwhile), PBS backup of the VM, `pg_dumpall`
+from the running `infisical-db` container (gzip, check the `CREATE TABLE` count, record row counts of the 12
+largest tables), stop the stack, point the compose at `postgres:16-alpine` **on a new volume** (`pg_data16`;
+the old `pg_data` stays untouched as the rollback), start only the db, restore the dump, then start
+Infisical. Done when: row counts identical, `/api/status` 200, the backend log says migrations "none
+pending", and a real `infisical-set` write + `infisical-get` read of a throwaway key. Make the compose
+change in the Ansible-managed file, then `--check` the playbook shows no drift. Total ~25 min, 24 s API
+start. **If the stack is stopped and the compose copy fails, it stays down**: deliver the file with
+Ansible `copy` (not scp/heredoc), and keep the stop→start sequence in one script with `set -e` + a trap
+that restarts the old stack.
+
+**Never hand-roll an `infisical login` (same night).** Building one for a cleanup step, only the identity
+file was sourced; `INFISICAL_DOMAIN` lives in the helper script, not that file, so the CLI defaulted to
+**https://app.infisical.com** and POSTed the machine identity's client ID and secret to Infisical Cloud (401,
+but the secret had left the network). It had to be rotated. Reuse `infisical-get.sh`/`infisical-set.sh`;
+if a raw CLI call is unavoidable, pass `--domain` explicitly and assert it is non-empty first.
+
 ## Verification discipline — do all of this, in order, for every credential
 
 1. Non-revealing length check: `infisical-get.sh NAME | wc -c` on the new host — confirms the

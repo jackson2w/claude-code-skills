@@ -89,6 +89,24 @@ CLI argument or `vars` in the committed config, even for values that aren't stri
 (the target URL, for instance) — keeps the pattern uniform and avoids the actual secrets
 (bot token) accidentally sitting next to a hardcoded non-secret in the same config block.
 
+**Piping a secret through two SSH hops (2026-11-28, cf-alert-relay):** the first attempt uploaded all three
+secrets **empty** while wrangler printed "✨ Success! Uploaded secret" for each. An `ssh` inside the pipeline
+(fetching the API token) read the pipe's stdin and swallowed the value; use `ssh -n` for any ssh that
+shouldn't read stdin. Then wrangler stored the values **with a trailing newline** (`echo` / `read` + file):
+strip `\r\n` on the receiving side and send with `printf '%s'`. Print each value's length after the upload
+and compare to the source, and always test the deployed Worker with no auth and wrong auth (expect 403),
+then with the real value: a 403 on every request is the empty-secret signature.
+
+## Cloudflare Notifications → Telegram (cf-alert-relay, 2026-11-28)
+
+Cloudflare's own alerts (Notifications) can call a **webhook destination**; a tiny Worker turns them into a
+Telegram message. Cloudflare sends the destination's secret in the **`cf-webhook-auth`** request header:
+compare it in constant time and 403 anything else, accept POST only, keep observability off (alert bodies
+can name zones and IPs). Secrets `SHARED_SECRET`, `TG_TOKEN`, `TG_CHAT` from Infisical. Wire only the few
+critical policies (here 5) so it stays "Telegram = act now"; send a test from the destination's page to
+prove the path. Source: homelab-ansible `cloudflare/cf-alert-relay/`; deployed from dev (wrangler lives
+there), with a `CF_WORKERS_TOKEN` (Workers Admin + R2; the legacy "Workers Scripts" template name is fine).
+
 ## Testing before deploy
 
 ```bash

@@ -135,3 +135,10 @@ jinja2 block or quotes". **`--syntax-check` passes it**; only a real run or `--c
 args and fails. Keep apostrophes out of shell-block comments, and gate on `--check`, not `--syntax-check`.
 Related: under Ansible's `trim_blocks`, a `{% endif %}` at the end of a line inside a templated block
 eats the newline; use an inline `{{ x if cond else y }}` expression instead.
+
+## Gotcha: an unquoted `: ` in a task name breaks the whole playbook (2026-11-28)
+`- name: Follow-up collector units (every 15 min, ...; the 07:15 run feeds will-queue-build at 07:20)` is a YAML
+error (`mapping values are not allowed here`), because `name:` values containing `: ` must be quoted. The
+playbook never loaded, so the new collector silently didn't deploy, and the wrapper only grepped for one task
+line. Quote any name with a colon, and read the **PLAY RECAP** (or the exit code) of every run instead of
+grepping for the task you care about: no recap = nothing ran.
