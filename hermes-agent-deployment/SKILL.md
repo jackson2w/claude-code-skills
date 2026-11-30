@@ -299,6 +299,15 @@ live session, every time, not just the first time this bit someone. Distinguish 
 the tool-executor layer regardless of what the live session's own context knows, so it does NOT
 need this same nudge — only skill/doc *content* the model is expected to reason from does.
 
+## Binary data must never pass through the agent's context (2026-11-27 casebook)
+
+A different compaction failure from the slow-provider/ceiling shape above. Chuka pulled a 10 MB video through the
+browser tool as base64 chunks; every chunk landed in his context as a recent tool result, which pruning won't touch,
+so context hit 117k of 100k and compression was refused. Signature in `agent.log`: two compaction-failure lines,
+`prune:tail_only` then `prune:nothing_eligible`, and "compression blocked (ineffective)". Rule (in Chuka's casebook):
+save binary to disk from inside the tool (a download, a write in the page script, a command that writes a file) and
+report only its size and `file`/`ffprobe` output. Never return encoded bytes as a tool result.
+
 ## `hermes plugins doctor` with no target can exhaust /tmp on a small VPS
 
 **Confirmed 2026-09-01** (found by Chuka itself, verifying the `homelab-changes-approval`
