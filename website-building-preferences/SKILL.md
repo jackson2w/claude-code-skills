@@ -144,10 +144,12 @@ Will's site entity name is **"Willie Jackson"** (structured data, author fields,
   Email Address Obfuscation rewrites `mailto:` links and its decoder dies under Trusted Types (fix in the page with
   `<!--email_off-->…<!--/email_off-->`, no dashboard access needed), and a zone with Web Analytics on injects the beacon
   even when `site.analyticsToken` is empty: the privacy page must then disclose it.
-  **DNSSEC on a Cloudflare Registrar domain (2026-11-28):** turn it on in the Registrar's own panel (Manage Domains →
-  domain → Settings → DNSSEC). Enabling it in the zone's DNS settings or the zone API only signs the zone; on j2wtalent
-  and Abernathy that sat 'pending' for two days with no DS at the registry. Check the registry with RDAP
-  (`rdap.verisign.com/com/v1/domain/<zone>` → `secureDNS.delegationSigned`); none of our tokens can read Registrar. Toolkit and notes: `~/projects/sites/mockups/scripts/dev/live/`
+  **DNSSEC on a Cloudflare Registrar domain (2026-11-30):** turn it on in the Registrar's own panel (Manage Domains →
+  domain → Settings → DNSSEC). If it sits 'Pending' with no DS at the registry past ~48 h (j2wtalent and Abernathy did),
+  Cloudflare support's fix is to turn DNSSEC **off for about an hour, then back on**; that worked, with the DS live
+  within ~48 h. Safe while no DS is published. Check the registry with RDAP (`rdap.verisign.com/com/v1/domain/<zone>` →
+  `secureDNS.delegationSigned`) and AD=true on 1.1.1.1/8.8.8.8; the zone API's status lags. None of our tokens can read
+  Registrar. Toolkit and notes: `~/projects/sites/mockups/scripts/dev/live/`
   (README). Build-side defences every site should carry: `data-cfasync="false"` on each `<script src>`, `?v=<hash>` on CSS
   and JS, `X-Robots-Tag: noindex` for the project's pages.dev hosts (details: `cloudflare-pages-gotchas`).
 - **Chuka tests every live site from outside, as part of shipping (Will, 2026-11-18).** After every production
