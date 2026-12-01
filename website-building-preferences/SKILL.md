@@ -67,6 +67,16 @@ description: >-
   1,009px and Will saw it cut off ("…communication drive"). Measure with a canvas `measureText` at `14px Arial` and
   keep each description ≤ ~900px (often 130-145 characters), with the key words first. Re-check post descriptions
   that were only trimmed to ≤160.
+- **Descriptions are checked site-wide, every page type (2026-12-01).** Abernathy launched with 11 section, 9 series,
+  517 tag and 195 author pages on fill-in-the-blank descriptions ("92 articles in Arts & Culture from Abernathy…") and
+  five content recaps sharing one line; Will: "I'm surprised this was missed." Cause: site-audit.py read 6 pages and
+  only checked length. Now `site-audit.py` reads every sitemap page (`--desc-check`, default 3000) and FAILs missing,
+  duplicate and fill-in descriptions (page name taken out once, numbers out, 3+ identical), WARNs over 920px. Rules:
+  hand-write home, section/category, series and any tag or archive page with real content, in a data file the templates
+  read (Abernathy `src/_data/abernathyDescriptions.json`); generate the long tail from the page's own content (name a
+  real article, its section; fit by pixels; fallbacks drop filler before the article title, or the fallback is itself a
+  template); one-item taxonomy pages `noindex, follow` and out of the sitemap. Draft from article text, not titles
+  (three title-based guesses were wrong). Chuka's site test checks the same after every deploy and monthly.
 - **Images bigger than the text column under a strict CSP (2026-11-07).** To break a photo out to a wider sibling's
   width, make the wide parent a size container (`container-type: inline-size`) and use `100cqw` with a negative
   margin of `(100% - 100cqw) / 2`; verify the edges equal the sibling's. A frame sized from the photo (`fit-content`,
@@ -360,9 +370,13 @@ GRT values are the **max-viewport** sizes. Generate Utopia `clamp()` steps so th
      `site-audit.py <domain> --alias <project>.pages.dev [--old-urls file]` checks items 2–5. The account-wide guard
      (`pages-index-guard`, homelab-ansible, daily) re-checks every Pages project's hosts, and Chuka's weekly SEO brief
      reads Search Console's indexed URLs and Google-chosen canonicals for anything that slipped through.
-- Every page: description (150–160 chars), canonical (absolute), and the full share set: `og:site_name`, `og:type`
+- Every page: description (written for that page, unique, ≤ ~900px of 14px Arial: about 130–150 characters), canonical (absolute), and the full share set: `og:site_name`, `og:type`
   (`article` for posts), `og:title`, `og:description`, `og:url` (= canonical), `og:image` + `og:image:type`/`width`/
   `height`/`alt`, `twitter:card = summary_large_image`. All URLs **absolute**. `starter/src/_includes/head.njk` does it.
+- **Every page type gets an intentional description**, not only articles: home, sections/categories, series, tags,
+  authors, archives, recaps and any listing page. Hand-write the listing pages; generate the long tail from each page's
+  own content; never a template where only the name or a count changes. One-item tag/category pages: `noindex, follow`,
+  out of the sitemap. `site-audit.py` checks the whole sitemap for this (Local notes, 2026-12-01).
 - **`og:image` is a 1200×630 JPG** (not WebP: support is inconsistent and Will cross-posts to LinkedIn), cropped on
   purpose with `starter/scripts/og-crop.cjs` and looked at. Site default plus a per-page `ogImage` (each post uses its
   own photo). Without OG tags, Messages/LinkedIn pick an image themselves (Abernathy's preview showed the wrong
@@ -512,7 +526,10 @@ graph tags to be built into all the websites that you build for me." The bar is 
 - **Prove it:** `python3 starter/scripts/site-audit.py <deployed url> [--preview]` checks the deployed site (headers
   and status codes only exist there) and exits 1 on any FAIL. It was checked both ways on 2026-11-05:
   specification.website itself scored 0 FAIL, and the live WordPress abernathymagazine.com scored 7 real FAILs.
-  Then Lighthouse on every template (§8).
+  Then Lighthouse on every template (§8). Since 2026-12-01 it also checks **every sitemap page's meta description**
+  (present, unique, no fill-in templates, ≤ 920px in Google); a FAIL there blocks the ship like any other. Run it on the
+  preview before merging and on the live domain after (wait for the deploy to finish rolling out: a run that starts
+  while edges still serve the old build mixes old and new pages).
 - **Out of scope for static sites unless the site needs them:** cookie consent (no cookies), forms and
   authentication items (unless the site has forms), i18n/hreflang (English-only sites), WebAuthn/OAuth well-knowns,
   MCP/A2A/commerce agent protocols. Markdown source endpoints (`/page.md`) are worth adding on content-heavy sites (a

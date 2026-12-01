@@ -10,7 +10,8 @@ each --alias (the Pages project's own <project>.pages.dev, which Cloudflare does
 path, every page's canonical is its own production URL, sitemap URLs answer 200 with no redirect, and each old URL in
 --old-urls (one path per line, optional expected target after a space) lands on a live page in one hop.
 
-Checks site-wide files and headers, then each page (homepage + up to N pages from the sitemap or homepage links).
+Checks site-wide files and headers, then each page (homepage + up to N pages from the sitemap or homepage links), then
+every sitemap page's meta description (--desc-check: present, unique, not a fill-in template, <= 920px in Google).
 Each line: PASS / FAIL / WARN / INFO plus the spec slug it comes from. Exit code 1 if any FAIL.
 --preview: the site is a pre-launch preview, so noindex, robots Disallow and a missing sitemap are expected.
 Standard library only. Read-only: GET/HEAD requests, nothing else.
@@ -305,12 +306,72 @@ def audit_indexing(base, preview, aliases, locs, limit, old_urls):
             if not ok: bad.append(f"{parts[0]} {s}{' -> ' + loc if loc else ''}")
         rec("PASS" if not bad else "FAIL", "seo/old-urls", f"{n} old URLs land on a live page in one hop" if not bad else f"{len(bad)}/{n} don't: {bad[:5]}")
 
+# Meta descriptions across the WHOLE site (Will, 2026-12-01: Abernathy shipped 11 section pages, 517 tag pages and 195
+# author pages with fill-in-the-blank descriptions, because the per-page check above only looked at length on 6 pages).
+# Google's desktop snippet is cut at about 920px of 14px Arial (2026-11-20), so width is measured in pixels:
+# ARIAL_W = Arial advance widths per 1000 units (Liberation Sans, metric-identical; Chromium canvas, 2026-12-01).
+ARIAL_W = {"0":556,"1":556,"2":556,"3":556,"4":556,"5":556,"6":556,"7":556,"8":556,"9":556," ":278,"!":278,"\"":355,"#":556,"$":556,"%":889,"&":667,"'":191,"(":333,")":333,"*":389,"+":584,",":278,"-":333,".":278,"/":278,":":278,";":278,"<":584,"=":584,">":584,"?":556,"@":1015,"A":667,"B":667,"C":722,"D":722,"E":667,"F":611,"G":778,"H":722,"I":278,"J":500,"K":667,"L":556,"M":833,"N":722,"O":778,"P":667,"Q":778,"R":722,"S":667,"T":611,"U":722,"V":667,"W":944,"X":667,"Y":667,"Z":611,"[":278,"\\":278,"]":278,"^":469,"_":556,"`":333,"a":556,"b":556,"c":500,"d":556,"e":556,"f":278,"g":556,"h":556,"i":222,"j":222,"k":500,"l":222,"m":833,"n":556,"o":556,"p":556,"q":556,"r":333,"s":500,"t":278,"u":556,"v":500,"w":722,"x":500,"y":500,"z":500,"{":334,"|":260,"}":334,"~":584," ":278,"¡":333,"¢":556,"£":556,"¤":556,"¥":556,"¦":260,"§":556,"¨":333,"©":737,"ª":370,"«":556,"¬":584,"­":0,"®":737,"¯":552,"°":400,"±":549,"²":333,"³":333,"´":333,"µ":576,"¶":537,"·":333,"¸":333,"¹":333,"º":365,"»":556,"¼":834,"½":834,"¾":834,"¿":611,"À":667,"Á":667,"Â":667,"Ã":667,"Ä":667,"Å":667,"Æ":1000,"Ç":722,"È":667,"É":667,"Ê":667,"Ë":667,"Ì":278,"Í":278,"Î":278,"Ï":278,"Ð":722,"Ñ":722,"Ò":778,"Ó":778,"Ô":778,"Õ":778,"Ö":778,"×":584,"Ø":778,"Ù":722,"Ú":722,"Û":722,"Ü":722,"Ý":667,"Þ":667,"ß":611,"à":556,"á":556,"â":556,"ã":556,"ä":556,"å":556,"æ":889,"ç":500,"è":556,"é":556,"ê":556,"ë":556,"ì":278,"í":278,"î":278,"ï":278,"ð":556,"ñ":556,"ò":556,"ó":556,"ô":556,"õ":556,"ö":556,"÷":549,"ø":611,"ù":556,"ú":556,"û":556,"ü":556,"ý":500,"þ":556,"ÿ":500,"Ā":667,"ā":556,"Ă":667,"ă":556,"Ą":667,"ą":556,"Ć":722,"ć":500,"Ĉ":722,"ĉ":500,"Ċ":722,"ċ":500,"Č":722,"č":500,"Ď":722,"ď":615,"Đ":722,"đ":556,"Ē":667,"ē":556,"Ĕ":667,"ĕ":556,"Ė":667,"ė":556,"Ę":667,"ę":556,"Ě":667,"ě":556,"Ĝ":778,"ĝ":556,"Ğ":778,"ğ":556,"Ġ":778,"ġ":556,"Ģ":778,"ģ":556,"Ĥ":722,"ĥ":556,"Ħ":722,"ħ":556,"Ĩ":278,"ĩ":278,"Ī":278,"ī":278,"Ĭ":278,"ĭ":278,"Į":278,"į":222,"İ":278,"ı":278,"Ĳ":735,"ĳ":444,"Ĵ":500,"ĵ":222,"Ķ":667,"ķ":500,"ĸ":500,"Ĺ":556,"ĺ":222,"Ļ":556,"ļ":222,"Ľ":556,"ľ":292,"Ŀ":556,"ŀ":334,"Ł":556,"ł":222,"Ń":722,"ń":556,"Ņ":722,"ņ":556,"Ň":722,"ň":556,"ŉ":604,"Ŋ":723,"ŋ":556,"Ō":778,"ō":556,"Ŏ":778,"ŏ":556,"Ő":778,"ő":556,"Œ":1000,"œ":944,"Ŕ":722,"ŕ":333,"Ŗ":722,"ŗ":333,"Ř":722,"ř":333,"Ś":667,"ś":500,"Ŝ":667,"ŝ":500,"Ş":667,"ş":500,"Š":667,"š":500,"Ţ":611,"ţ":278,"Ť":611,"ť":375,"Ŧ":611,"ŧ":278,"Ũ":722,"ũ":556,"Ū":722,"ū":556,"Ŭ":722,"ŭ":556,"Ů":722,"ů":556,"Ű":722,"ű":556,"Ų":722,"ų":556,"Ŵ":944,"ŵ":722,"Ŷ":667,"ŷ":500,"Ÿ":667,"Ź":611,"ź":500,"Ż":611,"ż":500,"Ž":611,"ž":500,"ſ":222,"‘":222,"’":222,"“":333,"”":333,"–":556,"—":1000,"…":1000,"•":350,"€":556,"™":1000,"′":188,"″":354,"‹":333,"›":333}
+def desc_px(s): return sum(ARIAL_W.get(c, 556) for c in s) * 14 / 1000
+
+def audit_descriptions(urls, limit):
+    """Every page: a description that exists, is unique, is not a fill-in template, and fits Google's snippet."""
+    from concurrent.futures import ThreadPoolExecutor
+    import html as H
+    def meta(h, attr, name):
+        for tag in re.findall(r"<meta\b[^>]*>", h, re.I):
+            if re.search(rf'\b{attr}\s*=\s*["\']{re.escape(name)}["\']', tag, re.I):
+                m = re.search(r'\bcontent\s*=\s*"([^"]*)"|\bcontent\s*=\s*\'([^\']*)\'', tag, re.I)
+                if m: return H.unescape(m[1] if m[1] is not None else m[2]).strip()
+        return None
+    def one(u):
+        s, _, b, _ = get_text(u)
+        if s != 200: return u, None
+        t = re.search(r"<title[^>]*>(.*?)</title>", b, re.S | re.I)
+        rob = (meta(b, "name", "robots") or "").lower()
+        return u, {"desc": meta(b, "name", "description"), "og": meta(b, "property", "og:description"),
+                   "title": H.unescape(t[1]).strip() if t else "", "noindex": "noindex" in rob}
+    urls = list(dict.fromkeys(urls))[:limit]
+    with ThreadPoolExecutor(8) as ex: got = [r for r in ex.map(one, urls) if r[1]]
+    pages = [(u, r) for u, r in got if not r["noindex"]]
+    path = lambda u: urllib.parse.urlparse(u).path or "/"
+    rec("INFO", "seo/meta-descriptions", f"{len(pages)} indexable pages read ({len(got) - len(pages)} noindex skipped)")
+    missing = [path(u) for u, r in pages if not r["desc"]]
+    rec("PASS" if not missing else "FAIL", "seo/meta-descriptions", "every page has a description" if not missing else f"{len(missing)} pages have none: {missing[:5]}")
+    by = {}
+    for u, r in pages:
+        if r["desc"]: by.setdefault(r["desc"], []).append(path(u))
+    dups = sorted(((len(v), k, v) for k, v in by.items() if len(v) > 1), reverse=True)
+    rec("PASS" if not dups else "FAIL", "seo/meta-descriptions", "no two pages share a description" if not dups else
+        f"{sum(d[0] for d in dups)} pages share {len(dups)} descriptions, e.g. {dups[0][0]}x {dups[0][1][:70]!r} on {dups[0][2][:3]}")
+    # Fill-in template: take out the page's own name (its <title> before the site name) once and every number; if 3+
+    # pages are then identical, only the blank changes and the description says nothing about the page.
+    sk = {}
+    for u, r in pages:
+        d = r["desc"] or ""
+        name = re.split(r"\s+[·|–—-]\s+", r["title"])[0].strip()
+        if len(name) > 2 and name.lower() in d.lower():
+            i = d.lower().index(name.lower()); d = d[:i] + "\u2026" + d[i + len(name):]
+        d = re.sub(r"\d+", "N", d); d = re.sub(r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b", "N", d, flags=re.I)
+        sk.setdefault(re.sub(r"\s+", " ", d).strip().lower(), []).append(path(u))
+    tpl = sorted(((len(v), k, v) for k, v in sk.items() if len(v) >= 3 and k), reverse=True)
+    rec("PASS" if not tpl else "FAIL", "seo/meta-descriptions", "no fill-in-the-blank descriptions" if not tpl else
+        f"{sum(t[0] for t in tpl)} pages in {len(tpl)} fill-in templates (only the name/number changes): " +
+        "; ".join(f"{t[0]}x like {t[2][0]}" for t in tpl[:4]) + ". Write each one for its page, or generate it from the page's own content")
+    wide = sorted(((round(desc_px(r["desc"])), path(u)) for u, r in pages if r["desc"] and desc_px(r["desc"]) > 920), reverse=True)
+    rec("PASS" if not wide else "WARN", "seo/meta-descriptions", "all fit Google's snippet (<= 920px of 14px Arial)" if not wide else
+        f"{len(wide)} would be cut off in Google (> 920px of 14px Arial; aim <= 900): {wide[:5]}")
+    short = [path(u) for u, r in pages if r["desc"] and desc_px(r["desc"]) < 400]
+    if short: rec("WARN", "seo/meta-descriptions", f"{len(short)} are under ~70 characters (Google may write its own): {short[:5]}")
+    ogd = [path(u) for u, r in pages if r["desc"] and r["og"] and r["og"] != r["desc"]]
+    if ogd: rec("INFO", "seo/meta-descriptions", f"{len(ogd)} pages have an og:description that differs from the description: {ogd[:3]}")
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("url"); ap.add_argument("--preview", action="store_true")
     ap.add_argument("--pages", type=int, default=6); ap.add_argument("--path", action="append", default=[])
     ap.add_argument("--alias", action="append", default=[], help="another host serving this site (e.g. project.pages.dev): must 301 here")
     ap.add_argument("--sitemap-check", type=int, default=300, help="sitemap URLs to check for 200-without-redirect (0 = skip)")
     ap.add_argument("--old-urls", help="file of old paths (optional expected target after a space): each must land live in one hop")
+    ap.add_argument("--desc-check", type=int, default=3000, help="pages (from the sitemap) whose meta description is checked site-wide (0 = skip)")
     a = ap.parse_args(); base = a.url.rstrip("/")
     print(f"== site: {base}" + (" (preview)" if a.preview else ""))
     audit_site(base, a.preview)
@@ -334,6 +395,7 @@ def main():
                 and not re.search(r"\.(xml|txt|jpg|png|webp|avif|svg|pdf|js|css|ico|webmanifest)$", l)]
     for u in [l for l in locs if l.rstrip("/") != base][:a.pages]: print(f"== page: {u}"); audit_page(u, a.preview)
     print("== indexing"); audit_indexing(base, a.preview, a.alias, locs, a.sitemap_check, a.old_urls)
+    if a.desc_check: print("== meta descriptions (site-wide)"); audit_descriptions([base + "/"] + [l for l in locs if not l.endswith(".xml")], a.desc_check)
     return summary()
 
 def summary():
