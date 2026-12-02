@@ -417,3 +417,18 @@ check built on it reads "never ran" forever. Read the status from the admin API 
 `task list --all` shows the run as worker type `verificationjob` (a manual verify is `verify`).
 Related trap: if a monthly job's results are found by grepping its log, and that log rotates weekly,
 read `.1` and `.N.gz` too, or the check goes blind three weeks in four.
+
+## Backing up the Proxmox host itself (host/pve), not just its guests (2026-12-01)
+
+vzdump never backs up the node: /etc/pve (storage.cfg, jobs.cfg, firewall, every guest .conf), /etc/network, NUT,
+the kernel pin. A PBS "host" backup from pve covers it (homelab-ansible `scripts/pve-host-backup.sh`):
+- Reuse the PVE storage's own credentials: `PBS_REPOSITORY=<username>@<server>:<datastore>` and `PBS_FINGERPRINT` from
+  `/etc/pve/storage.cfg`, `PBS_PASSWORD` from `/etc/pve/priv/storage/<id>.pw`.
+- **`/etc/pve` is a FUSE mount, so pxar skips it unless you pass `--include-dev /etc/pve`.** Check with
+  `proxmox-backup-client catalog dump <snap> --keyfile ...` that `etc.pxar.didx/pve/storage.cfg` is listed.
+- Also copy `/var/lib/pve-cluster/config.db` with the sqlite backup API (it has a live WAL) into a temp dir and archive it.
+- **Encrypt it:** /etc/pve/priv holds secrets. If the storage has client-side encryption, its key is
+  `/etc/pve/priv/storage/<id>.enc` and works directly as `--keyfile`. Refuse to run without it.
+- `--backup-type host --backup-id pve`, then `proxmox-backup-client prune host/pve --keep-daily 7 --keep-weekly 4
+  --keep-monthly 3` (the vzdump token's prune rights suffice), then prove decryption by restoring one small file
+  (`restore <snap> etc.pxar <dir> --pattern hostname --keyfile ...`).
