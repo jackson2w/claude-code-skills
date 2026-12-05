@@ -520,3 +520,10 @@ namespace on a host whose switch port trunks VLANs:
 then inside the namespace: lo up, vl40 up, a static address + default route via the VLAN gateway,
 and run `dig` with `ip netns exec t40`. `ip netns del t40` removes it all. The host's own routes and
 services (here: the household's DNS 2) never change.
+
+## Excluding a network from the mDNS proxy also removes its built-in "Allow mDNS" rule (2026-12-02)
+
+On UniFi OS 5.1 / Network 10.6, switching Settings → Networks → **Gateway mDNS Proxy** from Auto to Custom and leaving
+a network out (Guest, 2026-12-01) also makes UniFi delete that network's predefined "Allow mDNS" firewall policy. A
+firewall baseline diff then shows `rule removed: Allow mDNS`: that's the side effect, not drift or a lost policy. Take
+a new baseline after any mDNS-proxy change. The API's `mdns` setting reads `enabled_for: some` with the kept network ids.

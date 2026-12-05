@@ -544,3 +544,4 @@ graph tags to be built into all the websites that you build for me." The bar is 
   `https://specification.website/changelog/rss.xml` since the last check (date in the follow-up) and update
   `starter/`, this section and `site-audit.py` for any new or promoted item. Last checked: 2026-11-05.
 
+**Preview description check (2026-12-02).** On a preview every page answers noindex. `site-audit.py`'s description check reads every page anyway on previews, FAILs if it read zero pages, and WARNs on pages it couldn't read, so "0 FAIL" on a preview means the descriptions were really checked.
