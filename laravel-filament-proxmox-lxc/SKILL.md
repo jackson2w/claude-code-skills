@@ -16,6 +16,8 @@ and verified end-to-end deploying the Homelab Console app (Laravel 13 + Filament
 1. Base packages: `php8.4-fpm php8.4-cli php8.4-sqlite3 php8.4-mbstring php8.4-xml php8.4-curl
    php8.4-bcmath php8.4-zip php8.4-gd php8.4-intl composer`. Debian 13 (trixie) ships PHP 8.4
    natively — no third-party apt repo needed, unlike NodeSource for Node.js.
+   XSL (`XSLTProcessor`) comes inside `php8.4-xml`: there is no separate `php8.4-xsl` package to
+   add on Debian 13 (found writing console-web.yml, homelab-ansible eb82c06, 2026-12-05).
 2. Caddy from the official apt repo (`dl.cloudsmith.io/public/caddy/stable`) — see the
    `caddy-cloudflare-wildcard-proxy` skill for the full setup and its **loopback-bind gotcha,
    which applies here directly**: a Caddyfile site address of `http://127.0.0.1:8000` does
