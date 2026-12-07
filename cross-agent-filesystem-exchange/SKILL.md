@@ -152,8 +152,9 @@ per host.
   restriction is the real one-way boundary — it can only list `to-claude/`, so the confined
   process physically cannot write to `to-<agent>/` even if the directory modes are symmetric.
   Both directories can be `2770 root:agent-exchange` safely; the sandbox is doing the real work.
-- **If it does not** (e.g. `hermes-gateway.service` — confirmed zero sandboxing directives at
-  all): **Unix directory permissions are the entire enforcement, not a backstop.** Make the
+- **If it does not** (no `ProtectSystem=`/`ReadWritePaths=` at all; `hermes-gateway.service` was
+  this case until 2026-09-01 and has had `ProtectSystem=strict` + `ReadWritePaths` since, so it is
+  no longer the example): **Unix directory permissions are the entire enforcement, not a backstop.** Make the
   modes asymmetric on purpose: `to-claude/` `2770` (the agent can write), `to-<agent>/` `2750`
   (group has no write bit — the agent can read but not write). Verify both directions live, not
   just that writes work: as the agent's own service-account user, a `touch` inside `to-<agent>/`
