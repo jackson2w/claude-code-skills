@@ -255,6 +255,11 @@ comment next to the `creates:` guard itself, since it's easy for a future edit t
 (reasonably, but wrongly) that the var is the single source of truth for what's actually
 running.
 
+**Gotcha 6b — parse a scoped `package@version` on the LAST `@`.** `@unlighthouse/cli@0.20.0`: the
+scope's own leading `@` means a split on the first `@` yields an empty package name. Split on the
+last `@` (`s.rpartition('@')`, `${s%@*}` / `${s##*@}`) to get `@scope/pkg` and the version (hit
+pinning `@unlighthouse/cli` 0.20.0 + `linkinator` 8.1.0 on dev, homelab-ansible 0ca1395, 2026-12-05).
+
 ## systemd unit template
 
 ```ini
