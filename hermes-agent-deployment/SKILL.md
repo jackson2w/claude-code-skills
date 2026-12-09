@@ -975,6 +975,30 @@ without compression". The session-reset plugin arms on 0.23.3 (`session-reset-po
 `config check` shows no warnings about our pins, and 11 of our 30 disabled builtin names moved to
 `optional-skills` or were dropped (none renamed to something enabled).
 
+## v0.23.1 → v0.23.6 twin rehearsal (2026-12-09): what was new
+
+- **`plugins install homeassistant` is not a pin.** It takes the catalog's current commit (a2cd37a on the
+  12-09 twin; production runs 4d492b1 from 11-03). The newer tools.py passes
+  `trust_env=_gateway_trust_env()` itself (imported from core `gateway.platforms.base`), so our
+  `ClientSession()` → `trust_env=True` patch found nothing and its assert failed the bootstrap. For a
+  faithful twin, overwrite the plugin dir with production's commit from `hermes-official-plugins`
+  (`homeassistant/` at the sha in production's `.hermes-catalog.json`). The assert now accepts either form.
+  Production never reinstalls (`creates: tools.py`).
+- **Testing a gateway plugin without Telegram:** run the plugin's own pytest suite against the real tree
+  on the twin. `HOME=<tmp>` with `<tmp>/.hermes/hermes-agent` → `/usr/local/lib/hermes-agent`; a side
+  venv for pytest/pytest-asyncio/python-dotenv; `PYTHONPATH=<side venv site-packages>:<PM venv
+  site-packages>` (a `--system-site-packages` venv off the PM python does NOT see the PM packages: 55
+  skips). Then add a scenario test to a copy of the upstream test module (it carries the fixtures; a
+  separate file that imports them fails on autouse fixture chains). Importing the tree as root prints
+  "source-update completion failed ... owned by uid 999": harmless, it refuses and changes nothing.
+- **session-reset-policy v0.4.3 `carry_over`:** cron deliveries are mirrored as user-role
+  `[Cron delivery: <job>]\n<text>` rows (cron/scheduler_delivery.py), are NOT skipped by the excerpt, and
+  the default per-message cap `user_chars: 300` cuts a 540-char prompt before its question. Production
+  uses 1000/4000. `hermes config set session_reset.carry_over.enabled true` writes a real bool (the
+  plugin needs `is True`).
+- **`hermes fallback check`** (new in 0.23.6) is static by default; `--live` sends one minimal request per
+  entry. On a host where credentials are Agent Vault placeholders, run it with gateway.env sourced.
+
 ## Adding a native-provider fallback (Anthropic) on a PM install (2026-11-25)
 
 - **The provider SDK is a PM extra, not core.** `anthropic = ["anthropic==0.125.0"]` in pyproject; without it the
