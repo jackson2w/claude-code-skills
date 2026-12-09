@@ -998,6 +998,14 @@ without compression". The session-reset plugin arms on 0.23.3 (`session-reset-po
   plugin needs `is True`).
 - **`hermes fallback check`** (new in 0.23.6) is static by default; `--live` sends one minimal request per
   entry. On a host where credentials are Agent Vault placeholders, run it with gateway.env sourced.
+- **Production-only surprises (the twin only ever cloned fresh):** (1) bumping a plugin pinned by
+  `ansible.builtin.git` as root fails "detected dubious ownership" when the dir already exists and belongs to
+  hermes: set `GIT_CONFIG_COUNT=1 / GIT_CONFIG_KEY_0=safe.directory / GIT_CONFIG_VALUE_0=<dir>` on that task.
+  (2) `hermes-checkout-pin-install` refuses ("carried commits") until `vars/hermes-pm-release.yml` is bumped:
+  bump it right after the update, then re-run. (3) The update installed and enabled the official
+  `hermes-mobile-app-connector` (2.0.3, requires >=0.23.6). Root-run CLI calls log "skipped: requires hermes
+  >=0.23.6, running 0.21.5" because git refuses the hermes-owned tree as root and the version lookup falls
+  back; the gateway (as hermes) resolves 0.23.6 and loads it. Cosmetic.
 
 ## Adding a native-provider fallback (Anthropic) on a PM install (2026-11-25)
 
