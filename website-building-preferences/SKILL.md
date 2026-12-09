@@ -375,8 +375,8 @@ GRT values are the **max-viewport** sizes. Generate Utopia `clamp()` steps so th
   `height`/`alt`, `twitter:card = summary_large_image`. All URLs **absolute**. `starter/src/_includes/head.njk` does it.
 - **Every page type gets an intentional description**, not only articles: home, sections/categories, series, tags,
   authors, archives, recaps and any listing page. Hand-write the listing pages; generate the long tail from each page's
-  own content; never a template where only the name or a count changes. One-item tag/category pages: `noindex, follow`,
-  out of the sitemap. `site-audit.py` checks the whole sitemap for this (Local notes, 2026-12-01).
+  own content; never a template where only the name or a count changes. One-item tag/category/author pages: `noindex, follow`,
+  out of the sitemap (author pages added by Will 2026-12-06, Abernathy). `site-audit.py` checks the whole sitemap for this (Local notes, 2026-12-01).
 - **`og:image` is a 1200×630 JPG** (not WebP: support is inconsistent and Will cross-posts to LinkedIn), cropped on
   purpose with `starter/scripts/og-crop.cjs` and looked at. Site default plus a per-page `ogImage` (each post uses its
   own photo). Without OG tags, Messages/LinkedIn pick an image themselves (Abernathy's preview showed the wrong
