@@ -548,3 +548,14 @@ drop `checksum:` from copy. A pin backported from a hand upgrade has never exerc
 expect the first bump to find something. Proof the new vault works: one real call from the agent's
 environment (`hermes chat --oneshot -Q -q` after sourcing gateway.env); the key there is a placeholder, so
 any reply proves injection.
+
+## First start fails on every boot unless the unit waits for its Tailscale IP (2026-12-09)
+
+The broker binds only to its own Tailscale IP (see "Deployment placement"). On a cold boot of the LXC,
+tailscaled has not brought up tailscale0 by the time agent-vault.service starts, so every boot failed its
+first start with `bind: cannot assign requested address` (NRestarts=1) and recovered only on systemd's
+restart. Fix (homelab-ansible 0c73d5a, agent-vault-install.yml): an `ExecStartPre` that polls tailscale0
+for the instance's Tailscale IP for up to 60 s. Proven with a real `pct reboot`: ExecStartPre ~3 s,
+NRestarts=0. The playbook's `agent_vault_restart_now` var (default true; `-e agent_vault_restart_now=false`)
+deploys the unit change without restarting the live service, so the restart can be proven separately
+(fyi the agents first: a vault restart drops in-flight calls).
