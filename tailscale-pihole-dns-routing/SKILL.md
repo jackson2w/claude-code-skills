@@ -253,7 +253,7 @@ For a host currently in Tailscale direct mode, the manual equivalent:
 mkdir -p /etc/systemd/resolved.conf.d
 cat > /etc/systemd/resolved.conf.d/10-pihole.conf <<'EOF'
 [Resolve]
-DNS=192.168.50.53
+DNS=192.168.50.53 192.168.50.7
 FallbackDNS=
 Domains=~.
 ResolveUnicastSingleLabel=yes
