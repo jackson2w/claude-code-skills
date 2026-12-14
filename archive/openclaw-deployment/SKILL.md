@@ -31,8 +31,8 @@ alongside the `.openclaw` path on 2026-08-23. Verify any such addition against r
 (`systemd-run` matching the unit's properties + a check of the live process's
 `/proc/<pid>/mountinfo`), not a `sudo -u openclaw` shortcut — see "`NoNewPrivileges=yes`
 silently kills `sudo`" below for why that shortcut misses confinement bugs generally. Full
-detail on the agent-exchange channel specifically is in the homelab planning repo's
-`project_agent_exchange_channel` memory, not this skill.
+detail on the agent-exchange channel specifically is in the `cross-agent-filesystem-exchange` skill and
+homelab-docs `agents/dispatch-and-exchange.md`, not this skill.
 
 **Every path in `ReadWritePaths=` must already exist on disk before the unit starts** —
 systemd builds the mount namespace before `ExecStart` runs, and a missing path fails the whole

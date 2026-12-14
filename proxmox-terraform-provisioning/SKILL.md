@@ -177,6 +177,13 @@ a MAC per container's `veth` pair, and the generator dumps all of them in. These
 would cause permanent phantom drift. Same fix as above: delete the `mac_addresses` line entirely
 and rely on the real NIC's `mac_address` already captured inside the `network_device` block.
 
+**Importing with no `resource {}` block yet needs `provider = proxmox` in the `import {}` block**
+(Terraform 1.16 + bpg's non-hashicorp namespace; Infisical VM, 2026-09-02) for
+`-generate-config-out`/`validate` to resolve the provider. Remove that line again once the real
+resource block exists, or later plans fail with "Invalid import provider argument". Also fix any
+setting the hand-build got wrong (`ostype`, `onboot` defaulted wrong there) with `qm set` *before*
+generating the final config, so the declared state matches what you want, not the mistake.
+
 **Gotcha 12 — setting cloud-init fields (`--ciuser`, `--ipconfig0`, `--sshkeys`) via separate `qm
 set` calls *after* `qm set --ide2 local-zfs:cloudinit` leaves the VM's cloud-init ISO stale.**
 Proxmox only regenerates the NoCloud seed ISO at the moment a cloud-init-relevant flag is set —

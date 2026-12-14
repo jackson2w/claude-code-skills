@@ -7,7 +7,7 @@ description: This skill should be used when installing or debugging a self-hoste
 was live 2026-08-16 through 2026-08-24 but had zero repos, pushes, clones, or logins in its
 entire log history (every real repo went to GitHub instead). Torn down: service, binary, `git`
 user, Tailscale Serve mapping, `ufw` rules, and the dedicated Vultr Block Storage volume all
-removed. See `project_dfw_vultr_buildout` memory for the full decommission record. This skill's
+removed. dfw itself was deleted 2026-11-08 (homelab planning repo `homelab-build-log.md`). This skill's
 technical content below is kept as-is for any future redeploy — nothing here needs correcting,
 it just isn't live right now.
 

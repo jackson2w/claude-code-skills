@@ -118,8 +118,8 @@ Also:
   Social Profiles box prints unnamed icon links with no filter, so add `aria-label` in the mu-plugin
   output buffer. Section `<h4>`s styled by the skin get `aria-level="2"` instead of becoming `<h2>`,
   which the skin renders 14 px larger and centers in focus mode. Iframes from embed scripts (Wufoo)
-  need `title` set in the script after `display()`. Running Lighthouse here: memory
-  `reference_lighthouse_on_claude_code_host`.
+  need `title` set in the script after `display()`. Running Lighthouse: `dev-lighthouse` on the
+  dev box (homelab-docs `hosts/dev.md`).
 - **Restore-test checks that pipe `curl | grep -q`** fail under `set -o pipefail`: grep exits
   early and curl gets SIGPIPE. Save to a file, then grep.
 

@@ -253,5 +253,8 @@ provider's per-IP block, so each burst still briefly affects the house. Pause BO
 imac's `pihole-dot-failover.timer`) before any DNS burst test: the per-IP block covers the shared
 public IP, so a burst against either resolver benches both. Resume each only after its own
 UDP+TCP+random-name probes pass 3x in a row, and check both Pi-holes' `change of dns.upstreams`
-log lines before reporting how many pages went out. Use an external probe from another host as the
-control. Detail: the `reference_unbound_forwarder_benching` memory.
+log lines before reporting how many pages went out. Use an external Quad9 probe from another LAN host as
+the decisive control, and a single-socket Python sender, not 30 parallel digs, on the 1-vCPU Pi-hole. Unstick a
+bench by hand with `unbound-control flush_infra all` on the primary; the iMac's container has control off, so restart
+it. To tell a leak from the failover, bucket `domain like '%dnsleaktest%'` queries per 3 s against the
+`change of dns.upstreams` times.

@@ -94,10 +94,9 @@ timeout 5 bash -c '</dev/tcp/1.1.1.1/53'         && echo OPEN || echo BLOCKED   
 
 Inbound SSH from ansible-ctrl still works (inbound ACCEPT plus conntrack replies); test it too.
 
-## Not managed by IaC, and its current state
+## Current state on the homelab's pve
 
-These files live only in `/etc/pve` (covered by pve's config backup). A copy of the exact contents
-is in the planning repo's `hindsight-pilot-plan.md`. **On `pve` the switch was turned back OFF 2026-10-05** when Hindsight (VM 113, its only filtered guest)
-was decommissioned: `cluster.fw` is `enable: 0`, `113.fw` is deleted, and the host and Pi-hole off files
-remain. Re-enabling means following the order above again. The homelab memory
-`reference_pve_firewall_enabled` tracks the current state.
+The first build (Hindsight, VM 113) was hand-made in `/etc/pve`; a copy of those files is in the planning repo's
+`archive/hindsight-pilot-plan.md`. It was switched off 2026-10-05 with Hindsight. **Since 2026-11-14 the switch is ON
+again for agent-tools (CT 115), and since 11-16 it is IaC:** `homelab-ansible/playbooks/pve-firewall.yml` owns
+`cluster.fw` and `115.fw`. Current state and how to check it: homelab-docs `hosts/pve.md` ("Firewall model").

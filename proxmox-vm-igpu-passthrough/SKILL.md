@@ -248,8 +248,8 @@ that's already known to require exactly one bounce. Add a dedicated boot-trigger
 oneshot, ordered `After=... pve-guests.service`, that waits a short window (~3 min) after `pve`
 itself boots, checks the guest's real online state (Tailscale peer status, not the QEMU guest
 agent — the agent is itself one of the things that never starts during the hang), and
-proactively bounces the guest once if still offline. Full implementation (Ansible playbook +
-templates) in the homelab's `post-reboot-bounce.service` — see `project_boot_watchdog` memory.
+proactively bounces the guest once if still offline. That bounce (`post-reboot-bounce.service`) was later retired;
+the homelab's current watchdog is homelab-docs `automations/boot-watchdog.md` (`boot-watchdog.yml`).
 
 ## Reverting
 

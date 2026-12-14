@@ -42,6 +42,11 @@ value?"** If the answer is anything other than a confident no, don't run it — 
 patterns below instead. Don't reason about whether *this specific* command "should be fine" —
 that reasoning is exactly what failed three times in the incident this skill is named after.
 
+**Never trace a script that sources a credentials file** (`bash -x`, `set -x`): xtrace prints every
+sourced value. On 2026-08-16 one `sudo bash -x` of a backup script, run to find a missing env var,
+printed every credential in two env files and forced a 10-credential rotation. Use `bash -n` or a
+targeted presence check (`cut -d= -f1`) instead.
+
 ## The complete safe toolkit — every legitimate verification need, none of them can leak
 
 | Question | Safe method | Never use for this |
@@ -99,8 +104,8 @@ section exists to prevent. Confirmed the hard way 2026-08: Pi-hole's admin/API p
 disabled at Will's request with no consumer inventory done first, silently breaking a Prometheus
 exporter that authenticated to Pi-hole's API — 20 hours of crash-looping and blank dashboards
 before anyone noticed, on infrastructure with an active weekly automated sweep that didn't happen
-to check that particular failure mode either. Full incident: `project_pihole6_exporter_fix`
-memory in the homelab project. It happened to be the *only* consumer that broke this time — that
+to check that particular failure mode either. Full incident: the homelab planning repo's
+`homelab-incidents.md` (2026-08-10, pihole6-exporter crash loop). It happened to be the *only* consumer that broke this time — that
 was luck, not something the process guaranteed, and isn't a reason to skip the step next time.
 
 1. **Enumerate every place the credential is used, before touching anything** — including before
@@ -178,6 +183,11 @@ was luck, not something the process guaranteed, and isn't a reason to skip the s
    steps 4–6 for each. Don't declare a multi-surface rotation done until every surface has been
    functionally verified individually — a credential can work in one integration and be
    misconfigured in another.
+8. **Clear the leak's original source.** Rotating a value doesn't scrub wherever it was exposed in
+   plaintext: shell history, a log, a transcript. After the 2026-08-16 leak, every value was rotated on
+   08-23, yet the plaintext lines were still in the user's `~/.bash_history` on 08-29. Remove them (back up
+   first, confirm by hash or match count, never by printing), and check root's history on the
+   same host too.
 
 ## Batch, don't trickle
 

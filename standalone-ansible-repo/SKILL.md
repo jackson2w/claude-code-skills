@@ -126,8 +126,8 @@ gotchas for the sibling issue with backticks/`$()` inside a double-quoted SSH ar
 
 `dfw-ansible` (github.com/jackson2w/dfw-ansible) — `restic-backup-install.yml` and
 `package-check-install.yml` are the concrete worked examples of grading a live subsystem into
-a playbook using exactly this discipline. See the `project_dfw_vultr_buildout` memory for the
-narrative and the `homelab-ansible/CATALOG.md` convention this was adapted from.
+a playbook using exactly this discipline. dfw was deleted 2026-11-08 (homelab `homelab-build-log.md`); see `homelab-ansible/CATALOG.md` for the
+convention this was adapted from.
 
 ## Gotcha: an apostrophe in a comment inside a `shell:` block breaks loading (2026-11-02)
 `# PM's own node` inside a `shell: |` block → "failed at splitting arguments, either an unbalanced

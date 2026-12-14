@@ -159,6 +159,5 @@ service can stay in the compose file under `profiles: ["retired"]` until removal
 - **Changing the subnet means changing it in three places:** the ip rules, the compose IPAM and
   any monitoring that greps for it.
 - **Tailscale Serve traffic bypasses nftables input rules** (it arrives from the tailscaled
-  process, not the tailscale0 interface; see the `reference_tailscale_serve_bypasses_nftables`
-  memory). Restrict Serve ports with ACLs or app auth, not the nft input chain. The
+  process, not the tailscale0 interface; homelab-docs `network/tailscale.md`). Restrict Serve ports with ACLs or app auth, not the nft input chain. The
   `iifname != { lo, tailscale0 }` drops here only keep SMB and discovery off the LAN.

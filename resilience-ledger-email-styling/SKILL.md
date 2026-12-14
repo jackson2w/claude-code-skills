@@ -94,8 +94,7 @@ share code across the runtimes/hosts involved:
    both root-run systemd services and the `openclaw` user call it). JSON-in
    (`title`/`eyebrow`/`status`/`summary`/`sections[]`/`footer`), HTML-out on stdout. Used by
    `fail2ban-weekly-digest.sh` and `dfw-package-check.sh` (added 2026-08-20, part of
-   `dfw-ansible`'s graduated `package-check-install.yml` — see `project_dfw_vultr_buildout`
-   memory), and documented as the default in Olu's `email` skill
+   `dfw-ansible`'s graduated `package-check-install.yml`; dfw deleted 2026-11-08), and documented as the default in Olu's `email` skill
    (`/home/openclaw/.openclaw/workspace/skills/email/SKILL.md`) for anything substantive.
 2. **`/var/www/williejackson.com/wp-content/mu-plugins/ledger-email-style.php`** on `dfw`
    (native PHP — can't shell out to the Python renderer per-email from a WP process). Hooks

@@ -17,7 +17,7 @@ The first two run from `ansible-ctrl`; the R2 sync report runs locally on `pbs` 
 
 **Updated 2026-08-17**: the email HTML is now styled with the **resilience-ledger design
 system** (warm-paper/dark-ink "systems report" look — see
-`~/Desktop/resilience-ledger-design-system/` and `project_dfw_vultr_buildout` memory for the
+`~/Desktop/resilience-ledger-design-system/` and the `resilience-ledger-email-styling` skill for the
 full design-token detail), not the earlier Kanagawa Wave terminal-window chrome. This was a
 **visual-only swap of `render_html()`** in `render-terminal-report.py` — the JSON schema below,
 the CLI interface, `render_markdown()`, and every calling orchestrator are all byte-for-byte
@@ -186,7 +186,7 @@ that run from `ansible-ctrl` itself, or to wherever the automation actually runs
   Each individual prompt should carry only what's actually specific to that finding.
 - **The weekly housekeeping sweep additionally cross-run-diffs its checks JSON** (own state
   file, `first_seen`/`recurring`/`status_changed` per item, `resolved_since_last_run` array —
-  see [[project_weekly_housekeeping_sweep]] and `weekly-housekeeping-run.sh`) **before** handing
+  see homelab-docs `automations/weekly-housekeeping.md` and `weekly-housekeeping-run.sh`) **before** handing
   it to the judgment step, so a finding that's unchanged since last run gets folded into its
   `categories[]` item as a compact "(recurring since \<date\>, still pending)" note instead of
   generating a fresh full `claude_code_prompts[]` entry every week. This state-diff step and its
@@ -293,7 +293,7 @@ the stub.
    don't hand-create units on `ansible-ctrl` directly.** Both existing automations
    (weekly-housekeeping, nightly-backup-summary) had their units hand-created initially and it
    took a dedicated fix 2026-07-19 to bring them under Ansible (see
-   [[project_nightly_backup_summary]] / [[project_weekly_housekeeping_sweep]] for the incident) —
+   [[project_nightly_backup_summary]] / homelab-docs `automations/weekly-housekeeping.md`) —
    a hand-created unit is invisible to a rebuilt `ansible-ctrl` and silently doesn't come back.
    An orchestrator kept uncommitted (the `--disallowedTools` case) still gets its **unit**
    templated by the playbook — only the script copy step is skipped for that one file, referencing
@@ -328,6 +328,19 @@ Postmark/Telegram creds via `lookup('file', ...)` in the target automation's own
 playbook (reading `ansible-ctrl`'s local files at playbook-compile time, same as how R2/Telegram
 creds are already sourced there) and write them into that automation's own credentials env file
 on the *target* host — don't invent a second Postmark account.
+
+## Batching an event handler that fires in bursts (smartd, 2026-09-02)
+
+A handler that can fire several times in the same second (smartd runs it per device, so two drives crossing a
+threshold together sent two near-identical emails) needs batching, not a timestamp-file cooldown: two processes
+racing on the file milliseconds apart both see "no recent send". The pattern in
+`homelab-ansible/playbooks/templates/smartd-ledger-alert.sh.j2`: each invocation queues its own entry in a spool
+directory; the one that wins a non-blocking `flock` becomes the batch leader, waits ~5 s for siblings, sends one
+consolidated message; a cooldown on top suppresses repeats across later cycles. Test with smartd's `-M test` (fires
+every device's handler) plus a hand-seeded queue.
+
+**Jinja gotcha in any `.sh.j2`:** bash's array-length syntax (dollar, brace, hash) contains `{#`, which opens a Jinja
+comment and fails the whole template ("Missing end of comment tag"). Count the array with a plain loop instead.
 
 ## Adding a new check to an existing automation
 

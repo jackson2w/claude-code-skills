@@ -244,8 +244,8 @@ Verified for real idempotency both directions: manually drifting the live config
 `pihole-dns-hosts.yml`, the API, and `pihole-FTL --config dns.hosts ...` all make FTL log
 `Reloading config due to pihole.toml change`, then `Shutting down` and restart. That's a
 second-long DNS gap; the replica, or Tailscale's dual nameservers, cover it. The less obvious cost
-is that FTL v6 deletes queries older than `database.maxDBdays` **only in the 03:xx hour (the LXC is
-UTC) and only once FTL has been up 24 h**. `lastDBdelete` starts at FTL's start time. So a
+is that FTL v6 deletes queries older than `database.maxDBdays` **only in the 03:xx local hour (the LXC
+was UTC until 2026-11-17 and is America/Chicago since, like the whole fleet) and only once FTL has been up 24 h**. `lastDBdelete` starts at FTL's start time. So a
 dns.hosts edit, or any FTL restart, postpones the cleanup by at least a day, and frequent edits
 can postpone it indefinitely (2026-10-02/03: two restarts, no trim). A Unbound HUP reload does
 **not** restart FTL. Check a trim with `count(*) FROM query_storage WHERE timestamp < now-N*86400`;

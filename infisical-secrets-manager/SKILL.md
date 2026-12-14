@@ -302,7 +302,7 @@ if a raw CLI call is unavoidable, pass `--domain` explicitly and assert it is no
   This exact collision pattern is now caught automatically going forward — see
   `weekly-housekeeping-checks.sh`'s `enabled_unit_dup_*` check (service category) and the
   `post-reboot-verify.timer` on `ansible-ctrl`, which runs it fleet-wide within ~5 minutes of
-  any detected reboot (`project_post_reboot_verify` memory).
+  any detected reboot (homelab-docs `automations/post-reboot-verify.md`).
 - **Deployed-copy vs. git-tracked-source split.** Several hosts in this fleet keep a git-tracked
   script (e.g. `homelab-ansible/scripts/weekly-housekeeping-checks.sh`) separate from its actually
   *running* deployed copy (`/root/bin/weekly-housekeeping-checks.sh` on `ansible-ctrl`), synced
