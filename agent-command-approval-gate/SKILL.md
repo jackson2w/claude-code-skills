@@ -267,6 +267,16 @@ rebuild drops the only enforcement gate silently. The arrangement that works:
 stale-but-matching manifest. Root could hash the plugin directly and close that; on this fleet it
 is deliberately not done, because the agent's home is a boundary the human set.
 
+**2026-12-14 update (hermes, M18): enforcement beats self-report where root may use it.** Hermes's
+five gate plugins were owned by `hermes` (the agent's own user) until `hermes-gate-lockdown.yml` made
+them `root:root` 0755/0644, the `plugins/` dir `root:hermes` 1775, and added a gateway drop-in
+`ReadOnlyPaths=plugins/`. The agent can no longer write its own gate code at all; a write is not just
+detected afterwards. A 15-min `hermes-gate-integrity.py` timer still checks owners, modes, manifest
+hashes, `plugins.enabled` and mountinfo as a second layer (and since 12-14 warns on enabled plugins
+outside an allowlist, `unreviewed_plugins`). The vendor-and-drift-detect pattern above is now the
+fallback for hosts where root can't chown or `ReadOnlyPaths` the agent's plugin directory, not the
+default design.
+
 Expect the first firing to catch **you**, not the agent: vendoring is manual, so the human-side copy
 goes stale the moment the agent patches and publishes. That is the check working.
 
