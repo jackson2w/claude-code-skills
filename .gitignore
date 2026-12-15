@@ -1,1 +1,4 @@
 __pycache__/
+synced/
+.trash/
+.DS_Store
