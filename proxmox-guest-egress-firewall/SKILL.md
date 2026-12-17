@@ -100,3 +100,20 @@ The first build (Hindsight, VM 113) was hand-made in `/etc/pve`; a copy of those
 `archive/hindsight-pilot-plan.md`. It was switched off 2026-10-05 with Hindsight. **Since 2026-11-14 the switch is ON
 again for agent-tools (CT 115), and since 11-16 it is IaC:** `homelab-ansible/playbooks/pve-firewall.yml` owns
 `cluster.fw` and `115.fw`. Current state and how to check it: homelab-docs `hosts/pve.md` ("Firewall model").
+
+## Writing /etc/pve/firewall/*.fw via Ansible needs unsafe_writes (pmxcfs refuses atomic rename)
+
+pmxcfs (the virtual filesystem backing `/etc/pve`) refuses the atomic rename that Ansible's
+`copy`/`template` modules use by default to write a file safely (write a temp file, then rename
+it over the target) — the rename syscall isn't supported on this FUSE-like filesystem. Any
+Ansible task writing a `.fw` file under `/etc/pve/firewall/` (`cluster.fw`, `host.fw`, or a
+per-VMID file) needs `unsafe_writes: true` or the task fails. Hit 2026-12-16 building CT 110's
+(agent-vault) `110.fw` (homelab-ansible 66a8b88, just ahead of 213a97b which added the actual
+allowlist).
+
+## Current state update, 2026-12-16
+
+CT 110 (agent-vault) now also has its own `110.fw` egress allowlist (homelab-ansible 213a97b):
+DNS, NTP, HTTPS only to the providers it brokers, and Tailscale. This was the one remaining gap
+in the fleet's AI-isolation rule (constraint #7) — Agent Vault itself had no outbound firewall
+until this date, even though it brokers Chuka's provider API keys.
