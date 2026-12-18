@@ -258,3 +258,30 @@ the decisive control, and a single-socket Python sender, not 30 parallel digs, o
 bench by hand with `unbound-control flush_infra all` on the primary; the iMac's container has control off, so restart
 it. To tell a leak from the failover, bucket `domain like '%dnsleaktest%'` queries per 3 s against the
 `change of dns.upstreams` times.
+
+## One site fails at random: the authoritative server misanswers the forwarder (2026-12-17)
+
+Symptom: a site (archive.is) "blocked" at home; not on any Pi-hole list; answers flip between the two
+Pi-holes and over time: `NOERROR` with no answer, `NXDOMAIN` **with an A record attached**, or a clean
+answer. Apps treat NXDOMAIN as failure whatever the answer section holds.
+
+Diagnose layer by layer, and ask the real path: plain `dig @9.9.9.9` from the Pi-hole answered cleanly
+every time, but Unbound uses DoT, which answered NXDOMAIN almost every time. Use a tiny raw-DoT sender
+(Python `ssl` + 2-byte length prefix, print rcode/ANCOUNT, with and without the DO bit) against each
+forwarder IP and SNI. `+cd` through Unbound and flushing (`flush_zone`, `flush_negative`) change
+nothing when the forwarder itself sends the bad answer. archive.today is known to misanswer resolvers
+that send no ECS; Quad9's ECS service (dns11: `9.9.9.11` / `149.112.112.11`, SNI `dns11.quad9.net`,
+still threat-blocking + DNSSEC) answered 16/16.
+
+Fix without touching anything else: per-domain `forward-zone`s, same `forward-tls-upstream`, never
+`forward-first`. The DoT failover isn't affected because it swaps FTL's upstream to stubby, not
+Unbound's config. Get the user's OK first: ECS shows the authoritative server the house's ISP /24.
+
+Gotchas:
+- **A host whose DoT egress is IP-allowlisted at the gateway** (the iMac: "iMac DoT to Quad9 (allow)"
+  = the two standard Quad9 IPs only) SERVFAILs the new zones. Check `</dev/tcp/<new-ip>/853` from
+  every resolver host before deploying; a new upstream IP needs its own allow rule.
+- Clients cache the earlier failure (macOS for up to the SOA negative TTL, here ~40 min):
+  `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`, or toggle airplane mode on iOS.
+- After the fix, check every mirror domain on both resolvers, plus a blocked control (`doubleclick.net`
+  → `0.0.0.0`) to prove blocking still works.

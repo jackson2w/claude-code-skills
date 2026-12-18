@@ -69,6 +69,15 @@ answering. So Pi-hole forwards those domains to the gateway (`server=/d/192.168.
 forwards them to a public resolver via a Forward Domain policy (else it loops back to Pi-hole). Order:
 gateway first, then Pi-hole; remove in reverse. `scripts/spectrum-bypass.py` does it.
 
+**A new bypass route only applies to NEW connections.** The gateway keeps an established flow on the
+path it started on, and browsers reuse connections. So a site the user already had open through the VPN
+keeps failing (e.g. "Forbidden: not accessible from anonymous networks") while a fresh `curl` and an
+ICMP traceroute from the same machine go out on the WAN and look fixed (2026-12-17, a Penn admissions
+form: it worked later the same evening, once the old connection aged out). After adding a domain, tell
+the user to quit and reopen the browser/app before testing, and test with a fresh process yourself. Ask
+early whether the device runs its own VPN app too: a device-level tunnel hides every destination from the
+gateway, so no domain route can apply.
+
 ## Don't
 - Don't judge VPN health by the gateway's "CONNECTED" (stayed connected with zero traffic).
 - Don't blame DNS caching for "loads now": check whether lookups were already cache hits when failing.
