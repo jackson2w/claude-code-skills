@@ -78,6 +78,16 @@ the user to quit and reopen the browser/app before testing, and test with a fres
 early whether the device runs its own VPN app too: a device-level tunnel hides every destination from the
 gateway, so no domain route can apply.
 
+## Two tunnels for redundancy: diversify by entry IP and network, not server number
+Two Proton Dallas servers (#533, #433) died 8 minutes apart because their entry IPs sat in one /24 (RDAP:
+same provider block). And Proton runs several server numbers on ONE entry IP (#133 and #137 are both
+89.187.164.241), while its dashboard shows numbers, not IPs, and its public server API now needs auth. So
+when the user picks a server, give them the entry IPs/prefixes to avoid and have them check the config's
+`Endpoint =` line before storing it; then RDAP the entry IP yourself. A dead server still pings but completes
+no WireGuard handshake for any key; a live one handshakes even a random key (or read the last handshake of
+another tunnel already on that server). After a swap: health probes per tunnel plus a DF ping at the tunnel
+MTU through that tunnel's probe route (MTU ok, MTU+1 dropped).
+
 ## Don't
 - Don't judge VPN health by the gateway's "CONNECTED" (stayed connected with zero traffic).
 - Don't blame DNS caching for "loads now": check whether lookups were already cache hits when failing.
