@@ -63,6 +63,8 @@ Two halves, and both must work. Either half alone leaves someone pressing a powe
 - If the session runs on the host itself, write the post-drill checklist somewhere durable first,
   and expect your own DNS to fail until the gateway is up.
 
+**A 'test' alert must be verified by timing, not by a vendor status field (found 2026-12-19, Chuka F-3, homelab-ansible 68645e4).** The Back-UPS ES model never fills NUT's `ups.test.result` field, so a check that waits for that field to report anything will never see a self-test complete, even though the test genuinely ran. A battery test actually ran if the battery's charge/load discharged within about 3 minutes of the test command being sent -- judge by that timing signature, not by a status field some UPS models never populate.
+
 ## What we saw, 2026-10-30 (APC BE600M1, Beelink N150, 12 guests)
 - FSD at 16:55:30, halt at 16:58:51, boot at 17:00:10. The gateway, switch, AP and U5G all
   rebooted at about 17:00:20.

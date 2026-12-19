@@ -663,6 +663,7 @@ the source:
 - **Build the web UI first:** it isn't shipped built. Run `npm run build` in `web/` to produce
   `hermes_cli/web_dist` (gitignored), then use `--skip-build`. The build takes ~40 s; the dashboard
   idles at ~355 MB.
+- **2026-12-18 (audit R-0288): the dashboard UI build must run with a root-owned, checksum-pinned Node, and a PATH that never includes the agent's own home.** Building `hermes_cli/web_dist` is a privileged (root) step; if `node`/`npm` or PATH resolution could pick up anything under the agent's home directory, the agent could plant a binary there that the root build step then executes. Pin Node by checksum, own it as root, and verify the build's PATH has nothing under the agent's home before running it.
 - **Give it the gateway's environment** (gateway.env for the Agent Vault proxy, the same
   ReadWritePaths), because dashboard chats run agent turns.
 - **YOLO skips every approval, plugin `approve` gates included** (`request_tool_approval` →

@@ -361,6 +361,8 @@ Two traps:
 - The shell variable the skill documents (`$GAPI calendar delete`) sits in argv[0]
   unexpanded, so a token that is a bare `$VAR` has to count as the CLI.
 
+**2026-12-18 (hermes, audit R-0313): a forwarding wrapper with a different basename, and `execute_code`/`python -c` calling the wrapped binary directly, are both separate routes from the CLI.** `gws_bridge.py` forwards its argv to `gws` but is parsed by the skill CLI's own grammar under a different basename, so `gws_bridge.py calendar events delete ...` passed the terminal gate uncaught. Separately, `execute_code` (and `python -c` / heredocs) running `subprocess.run(['gws', 'calendar', 'events', 'delete', ...])` matched no rule at all -- the earlier "wrapped binary (`gws`)" coverage only checked the terminal path, not code that shells out to the binary. Fix: gate `gws` invoked from code (subprocess/os.system, not just raw googleapiclient calls) AND through any forwarding wrapper regardless of its own basename, not just the skill's documented entrypoint name. 15 new test cases added, 80/80.
+
 ## Review checklist
 
 - [ ] Matching is command-position, not substring, for anything that appears in ordinary prose
