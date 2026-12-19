@@ -276,3 +276,18 @@ clean way to hit ability-gated routes in Pest — it attaches a real token with 
 abilities to the acting user, so `CheckAbilities`/`tokenCan()` behave exactly as they would for
 a real request. Don't hand-roll this by calling `$user->withAccessToken(...)` yourself; the
 built-in helper already does it correctly.
+
+## SQLite with several writers: WAL, busy_timeout AND transaction_mode IMMEDIATE
+
+Laravel's sqlite connection defaults leave `journal_mode`, `busy_timeout` and `transaction_mode` at
+SQLite's defaults. With more than one writer (collectors posting at the same minute, queued jobs),
+set all three in `config/database.php`: `'journal_mode' => 'WAL'`, `'busy_timeout' => 5000`,
+`'transaction_mode' => 'IMMEDIATE'`. WAL plus busy_timeout is not enough on its own: a DEFERRED
+transaction begins as a reader and upgrades at its first write (`updateOrCreate` is SELECT, then
+UPDATE). If another connection committed a write in between, SQLite refuses the upgrade at once
+with `SQLSTATE[HY000]: General error: 5 database is locked`, and busy_timeout never applies.
+IMMEDIATE takes the write lock at BEGIN, so the second writer waits instead. Reproduced 2026-12-19
+on the homelab console with two PHP processes: DEFERRED failed exactly like Nightwatch's report, and
+under IMMEDIATE the second writer waited 2 s, then committed. When testing this, don't use
+`pcntl_fork` with an open PDO: SQLite's POSIX locks don't survive fork, and the result is meaningless.
+Use two separate processes.
