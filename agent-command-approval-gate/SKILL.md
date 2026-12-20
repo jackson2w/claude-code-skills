@@ -119,12 +119,17 @@ gets through. All of these sent with no prompt on hermes until the tokenizer lea
 | `function f { hey …; }; f` | `function` and its name |
 | `bash -c 'hey compose'`, `eval "hey compose"` | the shell / eval, unless its string is tokenized too |
 | `"hey" compose`, `\hey compose` | quoting not removed |
+| `flock /tmp/l hey …`, `systemd-run --user hey …`, `taskset 1 hey …`, `setpriv --reuid 1000 hey …`, `unbuffer`/`chronic`/`watch hey …` | the lock file, unit options, CPU mask or the wrapper itself (R-0252, 2026-12-20) |
+| `su -c 'hey compose'`, `runuser -u x -c '…'`, `script -c '…' /dev/null`, `flock /tmp/l -c '…'` | a command **string** after `-c`/`--command`, which must be tokenized like `bash -c` (R-0252) |
+| `find . -exec hey compose {} \;` (also `-execdir`, `-ok`, `-okdir`) | `find`; everything after `-exec` is a command position (R-0252) |
 
 So a wrapper table needs each wrapper's value-taking options and leading operands, reserved words
 need skipping, and **the terminal path must classify every command position with the most severe
 winning** — stopping at the first gated hit turned `hey reply 1; hey compose …` into a prompt
-rather than a block. The hermes plugin's `_WRAPPERS`/`_positions` and its 125-case
-`outbound-email-approval-tests.py` (hermes-ansible) are the current reference.
+rather than a block. The hermes plugin's `_WRAPPERS`/`_positions` and its
+`outbound-email-approval-tests.py` (161 cases since R-0252/R-0254, 2026-12-20; hermes-ansible) are the current
+reference. `taskset -p` runs nothing, so it is not a wrapper there. A script the gate cannot read in full (too
+large, unreadable) is gated with an honest "could not inspect" approval message, never passed (R-0254).
 
 **Keep substring matching for shapes where the string appearing anywhere means the mutation is in
 play** — an admin-server endpoint like `127.0.0.1:8790/changes`, for instance. Those never
@@ -228,6 +233,23 @@ description: `Gated: ${verdict.label}\nCommand: ${command.slice(0, 240)}\nApprov
 
 Hermes has no known equivalent cap; apply the bound anyway. Also set `timeoutBehavior: "deny"` with
 a few-minute `timeoutMs`, so an unnoticed prompt fails closed instead of executing hours later.
+
+## A gate's own preprocessing is attack surface too (browser gate, R-0318/R-0319, 2026-12-19/20)
+
+The match itself is not the only place a gate fails. Hermes' `browser-actions-approval` checks whether a
+browser action targets an internal host, and both of its defects were in the work done *before* the decision:
+
+- **DNS lookups with no budget (R-0318).** It resolved every hostname in an action, before the prompt, with
+  no cap or timeout: a long host list or one hung resolver stalled the gate itself. Fix: all lookups in one
+  `pre_tool_call` share a 2-second budget on a small thread pool, hosts are de-duplicated, more than 20 hosts
+  in one call is blocked outright, and a timeout blocks instead of hanging (hermes-ansible af37148).
+- **A URL shape the extractor did not recognise (R-0319).** Userinfo before a bracketed IPv6 host
+  (`http://user@[fd7a::1]:8080/`) slipped past the internal-host block. Fix: the extractor accepts
+  `http(s)`/`ws(s)` with optional userinfo and a bracketed host, and anything `urlparse` cannot parse is
+  blocked as "an unparseable URL" (fail closed), not passed.
+
+Rule: every step a gate takes before deciding (resolving, parsing, reading a file) needs a bound and a
+fail-closed answer, and its own tests. A gate that can be stalled or confused is a gate that can be skipped.
 
 ## Live-fire protocol — three cases, and the third is not optional
 
