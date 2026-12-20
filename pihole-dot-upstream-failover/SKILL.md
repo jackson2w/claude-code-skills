@@ -285,3 +285,11 @@ Gotchas:
   `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`, or toggle airplane mode on iOS.
 - After the fix, check every mirror domain on both resolvers, plus a blocked control (`doubleclick.net`
   → `0.0.0.0`) to prove blocking still works.
+
+## Probe gotcha: `dig +short` prints errors to stdout (2026-12-20)
+
+On a refused port, `dig +short @127.0.0.1 -p <closed>` writes `;; communications error ... connection refused` to
+**stdout** and exits 9. A probe that tests only for non-empty output therefore reads a dead server as healthy. The
+original `dig ... | grep -q .` was correct only because `set -o pipefail` also required dig's exit 0. A probe must
+require both (`rc == 0` and a non-empty answer). The scenario tests caught it: both-paths-down failed 3/15. Run
+`pihole-dot-failover-tests.sh` on a Pi-hole; locally it fails without a real Unbound and stubby.
