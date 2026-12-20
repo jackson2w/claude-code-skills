@@ -1008,6 +1008,35 @@ without compression". The session-reset plugin arms on 0.23.3 (`session-reset-po
   >=0.23.6, running 0.21.5" because git refuses the hermes-owned tree as root and the version lookup falls
   back; the gateway (as hermes) resolves 0.23.6 and loads it. Cosmetic.
 
+## v0.23.6 → v1.0.4 twin rehearsal (2026-12-20): what the major version broke
+
+Four update runs, three rollbacks (`hermes-pm-update-rollback.yml -e hermes_pm_rollback=true -e release=v1.0.4
+-e twin=true`, ok=15 every time). Each failure stopped the update **after** the gateway was stopped, so in
+production each would have meant downtime until fixed by hand:
+- **Chown race (run 1):** the 1.0 "left-core" migration (Feishu/Weixin/QQ etc. moved to plugins) writes
+  `cache/left-core-default-*.failed` a moment after the root build's chown pass, so the `left=` recount found 2.
+  Fix in `tasks/hermes-pm-build.yml`: `sleep 10`, chown again, then count.
+- **Apostrophe in a free-form `shell: |` comment (run 2), again:** split_args reads it as an unbalanced quote
+  (see the 11-24 note). Before syncing, scan every free-form shell/command block with Ansible's own
+  `split_args`, with the bad version as a positive control; prefer `shell: cmd: |` for new tasks.
+- **`plugins.auto_apply` now defaults to True (run 3):** the update's own policy check failed. The update now
+  runs `hermes config set plugins.auto_apply false` (coerced to a real bool because the default is a bool)
+  before checking; desired config pins it too.
+- **The update enables plugins by itself:** `google` (Gemini provider), `weixin`, `qqbot`. New
+  `hermes-plugins-disable-unreviewed.yml` disables anything enabled that is neither in `hermes_gate_plugins`
+  nor `hermes_other_plugins_allowed`, by rule, then proves the gateway restarted after.
+- **`dashboard.sessions` unset now runs dashboard chats in the gateway;** `legacy` keeps the old path.
+- **Each new twin gets a new public IP, and the UniFi IPS (blocking since 12-20) cuts ansible-ctrl's SSH bursts
+  to it** (timeouts that clear after ~3 min and recur; claude-code still connects). Add the IP with
+  `ips_run.sh allow-ip <ip>` on ansible-ctrl (Tier 3: Will's OK) and `remove-ip` when the twin is destroyed.
+- **Piper TTS (1.0 `tts.provider: piper`) runs in the gateway process** and caches the voice. A 3,000-char
+  readback peaks ~800 MB RSS (short text ~190 MB; `tts.piper.max_text_length` chunks but does not lower the
+  peak). `tts.keep_warm_seconds` (default 60) unloads it and the memory really returns (891 → 117 MB). Test it
+  with `HERMES_SESSION_PLATFORM=telegram` and no `output_path`: an explicit `.ogg` path skips the Opus
+  conversion and gives Vorbis, not a voice bubble. As plain sudo the PM ffmpeg (`HERMES_HOME/tools/ffmpeg-*/bin`)
+  is not on PATH; the gateway's launcher adds it. Download voices as root with `hermes-python -m
+  piper.download_voices` (`hermes-piper-voice-install.yml`): Agent Vault blocks the gateway's own download.
+
 ## Adding a native-provider fallback (Anthropic) on a PM install (2026-11-25)
 
 - **The provider SDK is a PM extra, not core.** `anthropic = ["anthropic==0.125.0"]` in pyproject; without it the
