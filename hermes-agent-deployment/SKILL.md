@@ -1052,3 +1052,15 @@ production each would have meant downtime until fixed by hand:
   `mcp_servers`, the primary's `base_url` → `http://127.0.0.1:9/v1`, `installs` symlinked or the launcher says
   "no dependency environment is committed") + gateway.env sourced + `hermes chat --oneshot -Q -q ...`. Under strict
   deny the vault answers the dead URL with 403 "No broker service matching host", which also triggers fallback.
+
+## Locking a file the agent must not change (SOUL.md, 2026-12-20)
+
+`chown root` plus mode 0644 does NOT lock a file whose directory the agent owns: the owner of a directory can
+rename or delete any file in it (no sticky bit on `~/.hermes`) and write a new one in its place. Add the ext4
+immutable flag (`chattr +i`), which blocks write, rename and delete even for the directory owner. The deploy
+playbook then has to `chattr -i`, copy, `chattr +i`. Prove it as the agent's user (append, `mv`, `rm` must all
+fail with "Operation not permitted"; `head` must still work), and have hermes-gate-integrity check owner, mode,
+the `i` flag (`lsattr -d`) and a hash recorded at deploy. Hermes only writes SOUL.md when it is missing or the stock
+template (`hermes_cli/config.py` `_ensure_default_soul_md`), so a locked custom SOUL.md does not block startup. The
+nightly gateway restart timer is retired (D-14): schedule a one-off `systemd-run --on-calendar` restart for the
+overnight window, stamping `/root/state/hermes-gateway-planned-restart` first.
