@@ -11,7 +11,8 @@ path, every page's canonical is its own production URL, sitemap URLs answer 200 
 --old-urls (one path per line, optional expected target after a space) lands on a live page in one hop.
 
 Checks site-wide files and headers, then each page (homepage + up to N pages from the sitemap or homepage links), then
-every sitemap page's meta description (--desc-check: present, unique, not a fill-in template, <= 920px in Google).
+every sitemap page's meta description (--desc-check: present, unique, not a fill-in template, <= 920px in Google),
+that something links to it, and that no photo it shows or opens is over 1 MB.
 Each line: PASS / FAIL / WARN / INFO plus the spec slug it comes from. Exit code 1 if any FAIL.
 --preview: the site is a pre-launch preview, so noindex, robots Disallow and a missing sitemap are expected.
 Standard library only. Read-only: GET/HEAD requests, nothing else.
@@ -330,7 +331,11 @@ def audit_descriptions(urls, limit, preview=False):
         if s != 200: return u, None
         t = re.search(r"<title[^>]*>(.*?)</title>", b, re.S | re.I)
         rob = (meta(b, "name", "robots") or "").lower()
-        return u, {"desc": meta(b, "name", "description"), "og": meta(b, "property", "og:description"),
+        here = lambda x: urllib.parse.urldefrag(urllib.parse.urljoin(u, H.unescape(x.strip())))[0]
+        attr = lambda tag, n: [here("".join(x)) for x in re.findall(rf'<{tag}\b[^>]*?\s{n}\s*=\s*(?:"([^"]+)"|\'([^\']+)\'|([^\s"\'>]+))', b, re.I) if not "".join(x).startswith("data:")]
+        hrefs = attr("a", "href"); pics = [x for x in hrefs if re.search(r"\.(jpe?g|png|webp|avif|gif)$", x, re.I)]
+        return u, {"hrefs": set(hrefs), "photos": set(pics + attr("img", "src") + [here(x) for x in [meta(b, "property", "og:image")] if x]),
+                   "desc": meta(b, "name", "description"), "og": meta(b, "property", "og:description"),
                    "title": H.unescape(t[1]).strip() if t else "", "noindex": "noindex" in rob}
     urls = list(dict.fromkeys(urls))[:limit]
     with ThreadPoolExecutor(8) as ex: got = [r for r in ex.map(one, urls) if r[1]]
@@ -363,10 +368,30 @@ def audit_descriptions(urls, limit, preview=False):
     wide = sorted(((round(desc_px(r["desc"])), path(u)) for u, r in pages if r["desc"] and desc_px(r["desc"]) > 920), reverse=True)
     rec("PASS" if not wide else "WARN", "seo/meta-descriptions", "all fit Google's snippet (<= 920px of 14px Arial)" if not wide else
         f"{len(wide)} would be cut off in Google (> 920px of 14px Arial; aim <= 900): {wide[:5]}")
-    short = [path(u) for u, r in pages if r["desc"] and desc_px(r["desc"]) < 400]
-    if short: rec("WARN", "seo/meta-descriptions", f"{len(short)} are under ~70 characters (Google may write its own): {short[:5]}")
+    short = [path(u) for u, r in pages if r["desc"] and len(r["desc"]) < 100]
+    if short: rec("WARN", "seo/meta-descriptions", f"{len(short)} are under 100 characters (Ahrefs flags them; Google may write its own): {short[:5]}")
+    audit_links_and_photos(got, len(got) == len(urls))
     ogd = [path(u) for u, r in pages if r["desc"] and r["og"] and r["og"] != r["desc"]]
     if ogd: rec("INFO", "seo/meta-descriptions", f"{len(ogd)} pages have an og:description that differs from the description: {ogd[:3]}")
+
+# Two things no check here asked until 2026-12-21, when Ahrefs reported 113 Abernathy tag pages that nothing linked to and
+# five photos of 1.2-3.3 MB behind a photo popup. The weekly site-health.py (homelab-ansible) asks the same of live sites.
+def audit_links_and_photos(got, complete):
+    """Every sitemap page has a link from another one (/privacy/ has its own check), and no photo a page shows or opens
+    is over 1 MB. srcset candidates don't count: a browser picks the size it needs."""
+    from concurrent.futures import ThreadPoolExecutor
+    path = lambda u: urllib.parse.urlparse(u).path or "/"
+    linked = {path(x) for u, r in got for x in r["hrefs"] if path(x) != path(u) and urllib.parse.urlparse(x).netloc == urllib.parse.urlparse(u).netloc}
+    lost = [path(u) for u, r in got if path(u) not in linked and path(u) not in ("/", "/privacy/")]
+    if not complete: rec("WARN", "seo/internal-links", "not every page could be read, so unlinked pages can't be judged: re-run")
+    else: rec("PASS" if not lost else "FAIL", "seo/internal-links", "every sitemap page is linked from another page" if not lost else
+              f"{len(lost)} sitemap pages have no link from any other: {lost[:5]}")
+    host = {urllib.parse.urlparse(u).netloc for u, _ in got}
+    photos = sorted({x for _, r in got for x in r["photos"] if urllib.parse.urlparse(x).netloc in host})
+    with ThreadPoolExecutor(8) as ex: sizes = list(ex.map(lambda x: int({k.lower(): v for k, v in fetch(x, "HEAD")[1].items()}.get("content-length") or 0), photos))
+    big = sorted(((n, path(x)) for n, x in zip(sizes, photos) if n > 1_000_000), reverse=True)
+    rec("PASS" if not big else "FAIL", "performance/image-size", f"no photo over 1 MB ({len(photos)} checked)" if not big else
+        f"{len(big)} photos over 1 MB: " + ", ".join(f"{p} {n / 1e6:.1f} MB" for n, p in big[:5]))
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("url"); ap.add_argument("--preview", action="store_true")

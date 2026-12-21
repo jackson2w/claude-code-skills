@@ -544,4 +544,6 @@ graph tags to be built into all the websites that you build for me." The bar is 
   `https://specification.website/changelog/rss.xml` since the last check (date in the follow-up) and update
   `starter/`, this section and `site-audit.py` for any new or promoted item. Last checked: 2026-11-05.
 
+**Unlinked pages and heavy photos (2026-12-21).** `site-audit.py` also FAILs a sitemap page that no other page links to (every tag, author or listing page needs a way in) and any photo over 1 MB that a page shows or opens in a popup: a portrait popup copy needs about 1800 px of width, a landscape 2304. After launch, `site-health.py` (homelab-ansible) asks the same of every live site each Monday. **Fixes it finds go to a preview first; Will reviews before anything goes live (2026-12-21).**
+
 **Preview description check (2026-12-02).** On a preview every page answers noindex. `site-audit.py`'s description check reads every page anyway on previews, FAILs if it read zero pages, and WARNs on pages it couldn't read, so "0 FAIL" on a preview means the descriptions were really checked.
