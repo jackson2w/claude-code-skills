@@ -435,6 +435,11 @@ blast radius of a compromised consumer shrinks to that one service.
 
 ## Python `urllib` gets 407 through the proxy even with the `token:@` form
 
+**Fix (2026-12-22): make the password the vault name, `http://<token>:<vault>@host:14322`.** `urllib` sends proxy
+credentials only when the password is non-empty, and Agent Vault reads the password as the vault to use (any other word
+gives `404 Not Found` on CONNECT). Tested on Chuka's gateway: urllib, httpx, requests, aiohttp, curl and Node all get 200.
+Once in, a host with no service still gets the vault's 403: two separate blocks, test for both. Background:
+
 `urllib.request` does not send proxy credentials on an HTTPS `CONNECT` built from the env
 userinfo. It fails with `Tunnel connection failed: 407 Proxy Authentication Required`, even with
 the trailing-colon URL from the section above. `httpx`, `requests` (with the colon) and `aiohttp`
