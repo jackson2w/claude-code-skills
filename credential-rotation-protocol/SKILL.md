@@ -230,3 +230,5 @@ matters more than usual. Both agent hosts now publish `email_creds_missing` and
 their peer watches, so a vanished or loosened credential file surfaces cross-host within 15
 minutes rather than at the next attempted send. Counts, not paths: there is no reason to publish
 the location of every credential on a host to anything that can reach the health port.
+
+**HEY: logout is not revoke (2026-12-21).** `hey auth logout` only deletes the local copy; the grant stays live at HEY. To revoke one host's grant, send `DELETE /oauth/tokens` with that grant's refresh token, then prove the old token now returns 401 and any new sign-in still returns 200. Don't revoke "HEY CLI" under Connected Apps to clean up a single host: hermes and ansible-ctrl sign in as the same client (not tested whether both would drop). HEY does offer server-side scopes (read/write/send) through the MCP server's own sign-in (hey-cli 1.11+, device flow). Chuka's sign-in has Send off since 2026-12-21 (hey 1.15.0, hermes-ansible `hermes-hey-cli-install.yml`); ansible-ctrl still holds a full-access CLI sign-in behind its wrapper.

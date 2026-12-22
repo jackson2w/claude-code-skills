@@ -178,9 +178,7 @@ is unaffected. Long-lived sites still go through dashboard Git integration (webs
   phone the button seems to do nothing. The always-pass TEST key never runs that code, so preview tests pass. Drop the
   TT line only on the form pages (`_headers`: `! Content-Security-Policy` then the CSP without it) and test the real key
   on the real domain; headless browsers get challenged, so the last proof is a person sending one message.
-- **A zone-scoped token's reach.** The homelab's `CF_ZONE_TOKEN` reads DNS, custom firewall rules and
-  page rules, but gets "not authorized" for redirect/cache/transform rulesets and "Authentication
-  error" for zone settings.
+- **A zone-scoped token's reach (changed 2026-12-21).** The homelab's `CF_ZONE_TOKEN` is now the account token `claude-code-dns-edit`: DNS edit, with no WAF or zone settings. Don't count on it for firewall rules, page rules, rulesets or zone settings. There is no standing account-admin token: mint a short-lived one with homelab-ansible `scripts/cf-token` (every `--apply` needs Will's OK). Zone listing for domain-expiry-watch uses `CF_ZONE_READ_TOKEN`.
 
 ## Accept-negotiated image Functions hand link-preview scrapers the original (2026-11-07, photo-site)
 

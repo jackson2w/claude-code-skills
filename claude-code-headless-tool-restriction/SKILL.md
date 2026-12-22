@@ -35,6 +35,8 @@ production systems), `--allowedTools` alone provides **no security boundary at a
 
 ## The fix: `--disallowedTools`, naming every tool explicitly
 
+(2.1.214-era method. Since 2026-12-22 start with `--tools`, above.)
+
 The only mechanism confirmed to reliably block a tool is `--disallowedTools`, listing it by
 name. Both flags are needed together, because they solve two different problems:
 
@@ -78,8 +80,7 @@ Bash`).
 
 ## Why this matters more than it looks
 
-`--disallowedTools` is an explicit deny-list, not a true allowlist — there is no flag
-combination found so far that behaves as a genuine strict allowlist. This means:
+`--disallowedTools` is an explicit deny-list, not a true allowlist. The allowlist for built-in tools is `--tools` (see \"Start here\", verified on 2.1.355, 2026-12-22); the deny list stays as an extra lock. For the deny list this means:
 - The deny list must be **re-enumerated** whenever a Claude Code upgrade adds new tools this
   version doesn't have yet, or a newly-added tool silently slips through unblocked.
 - **Never trust `--allowedTools` alone as a security boundary**, no matter how narrow the
