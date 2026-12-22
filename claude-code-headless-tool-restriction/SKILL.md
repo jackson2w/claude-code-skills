@@ -12,6 +12,15 @@ direct empirical testing on Claude Code 2.1.214 (2026-07-18); re-verify against 
 version before relying on this for a new build, since this is exactly the kind of CLI
 behavior that could change between releases.
 
+## Start here (2026-12-22, Claude Code 2.1.355): `--tools` is the allowlist
+
+`--tools "Read,Write"` limits the run to the named built-in tools: nothing else exists for the model (checked in the
+`system/init` event of `--output-format stream-json --verbose`). Use it first, then keep the older layers as extra locks:
+`--permission-mode dontAsk`, path-scoped `--allowedTools`, `--disallowedTools`, `--strict-mcp-config`. A deny list alone
+goes stale: 2.1.355 added `SavePlugin`, and `RemoteTrigger` had been open in one job for months. After any CLI upgrade,
+compare the init tool list old vs new, and re-prove the path limits (read and write inside, sibling, /tmp).
+Set effort explicitly (`CLAUDE_CODE_EFFORT_LEVEL` or `--effort`): Sonnet 5.5+ and Opus 5.5+ default to `medium`, Sonnet 5 to `high`.
+
 ## The core finding: `--allowedTools` is not an allowlist
 
 It's tempting to assume `--permission-mode dontAsk --allowedTools "Read,Write"` restricts
