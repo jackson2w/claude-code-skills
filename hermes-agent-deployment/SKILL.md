@@ -1,6 +1,6 @@
 ---
 name: hermes-agent-deployment
-description: This skill should be used when deploying or debugging a self-hosted Hermes Agent (Nous Research's self-hosted personal-assistant gateway bridging Telegram/WhatsApp/Slack/Discord to an LLM with tool/skill/cron access — Will calls his instance "Chuka") — including install via the `hermes` CLI, the `hermes-gateway.service` systemd unit, native `hermes cron` scheduled jobs, the `hermes skills` system (SKILL.md drop-in files distinct from Claude Code's own skills), Debian 13 install gotchas (python3.13-venv, broken IPv6/gai.conf), fleet-readonly SSH access design, or UID-scoped egress firewalling. For credential protection via Agent Vault specifically, see the separate `agent-vault-credential-broker` skill — this skill covers Hermes's own deployment, not the broker. Trigger phrases include "hermes agent", "hermes gateway", "hermes cli", "hermes cron create", "hermes skills list", "hermes-gateway.service", "hermes mcp install", "ensurepip is not available", "HERMES_HOME", "hermes gateway install --system", "chuka", "hermes_cli.main gateway run", "LunaRoute glm-5.3-flash", "hermes fleet access", "hermes-remote", "hermes_egress table", "hermes gateway setup selector drops to done", "hermes setup tools", "hermes homeassistant setup not prompting", "aiohttp trust_env proxy bypass", "hermes update reverted patch", "uv pip install no pip module hermes venv", "hermes memory provider", "hindsight plugin", "memory.provider hindsight", "lazy_deps exact pin", "Feature memory.hindsight unavailable", "local_external".
+description: This skill should be used when deploying or debugging a self-hosted Hermes Agent (Nous Research's self-hosted personal-assistant gateway bridging Telegram/WhatsApp/Slack/Discord to an LLM with tool/skill/cron access — Will calls his instance "Chuka") — including install via the `hermes` CLI, the `hermes-gateway.service` systemd unit, native `hermes cron` scheduled jobs, the `hermes skills` system (SKILL.md drop-in files distinct from Claude Code's own skills), Debian 13 install gotchas (python3.13-venv, broken IPv6/gai.conf), fleet-readonly SSH access design, or UID-scoped egress firewalling. For credential protection via Agent Vault specifically, see the separate `agent-vault-credential-broker` skill — this skill covers Hermes's own deployment, not the broker. Trigger phrases include "hermes agent", "hermes gateway", "hermes cli", "hermes cron create", "hermes skills list", "hermes-gateway.service", "hermes mcp install", "ensurepip is not available", "HERMES_HOME", "hermes gateway install --system", "chuka", "hermes_cli.main gateway run", "LunaRoute glm-5.3-flash", "hermes fleet access", "hermes-remote", "hermes_egress table", "hermes gateway setup selector drops to done", "hermes setup tools", "hermes homeassistant setup not prompting", "aiohttp trust_env proxy bypass", "hermes update reverted patch", "uv pip install no pip module hermes venv", "hermes memory provider", "hindsight plugin", "memory.provider hindsight", "lazy_deps exact pin", "Feature memory.hindsight unavailable", "local_external", "hermes mobile app push notifications", "Notifications need Hermes 0.23.6 or later", "hermes-mobile-app-connector", "webapp.public_url", "mobile-push-relay.nousresearch.com".
 ---
 
 # Hermes Agent deployment
@@ -1064,3 +1064,26 @@ the `i` flag (`lsattr -d`) and a hash recorded at deploy. Hermes only writes SOU
 template (`hermes_cli/config.py` `_ensure_default_soul_md`), so a locked custom SOUL.md does not block startup. The
 nightly gateway restart timer is retired (D-14): schedule a one-off `systemd-run --on-calendar` restart for the
 overnight window, stamping `/root/state/hermes-gateway-planned-restart` first.
+
+## Phone app (Hermes Mobile) with push on a self-hosted gateway (v1.0.4, 2026-12-22)
+
+Order that worked, each step proven before the next (`hermes-ansible` `hermes-mobile-app-install.yml`):
+
+1. **The app needs the gateway's Webapp listener (`webapp.enabled`, 127.0.0.1:9120), not `hermes dashboard` (9119).** Chat works on either;
+   approval prompts push only from gateway sessions. No browser bundle is needed: the API runs with "The Webapp is not built".
+2. **`webapp.public_url` (non-loopback) is what turns sign-in on** behind Tailscale Serve. It uses `HERMES_DASHBOARD_BASIC_AUTH_*`, so the
+   gateway unit needs the dashboard's auth file as an `EnvironmentFile`. Assert `auth_required` and 401s on `/api/sessions` and the plugin routes.
+3. **`hermes-mobile-app-connector` also registers 16 phone-data tools** (calendar, health, contacts, location...). For push only, set
+   `agent.disabled_toolsets: ["mobile_device"]` first; cron honours it too. They hide until a phone shares something, so a plain tool
+   listing proves nothing: test with the pairing check removed, and a control run that must list them.
+4. **"Notifications need Hermes 0.23.6 or later" on a newer Hermes = a wrong reported version.** The process reads `git tag --merged` once at
+   start with a 3 s limit and on a miss reports an old CalVer tag's pyproject (0.21.5). Compare `/api/status` with `hermes --version`.
+   Fix: `git commit-graph write --reachable`, then restart.
+5. **Push leaves from the server through its egress path.** The relay is `mobile-push-relay.nousresearch.com` (the app sends it at pairing;
+   `relay_url` in `plugin-data/hermes-mobile-push/pairing.json`). The connector uses `urllib`: behind Agent Vault it needs the vault
+   name as the proxy password (skill `agent-vault-credential-broker`) and a passthrough service for that host.
+6. **The app's Send Test goes phone → relay → phone and skips the server.** The real proof is `hermes send --to push "..."` with the
+   gateway's environment loaded, then a restart so the gateway itself has it.
+
+Traps: a loopback check with `ss` on the port also sees tailscaled's own Serve listener. The app lists two servers under one name if both
+9119 and 9120 are added; both show the same chats, and switching the old one off is reversible.
