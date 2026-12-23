@@ -214,6 +214,10 @@ def audit_page(url, preview):
             corp = ih.get("cross-origin-resource-policy", "")
             if corp in ("same-origin", "same-site"): L("WARN", "foundations/open-graph", f"og:image sends CORP {corp}: other sites may not load it")
         if not og["image:alt"]: L("WARN", "foundations/open-graph", "no og:image:alt")
+        if not p.meta("name", "twitter:image:alt"): L("WARN", "foundations/open-graph", "no twitter:image:alt (X has no documented fallback to og:image:alt)")
+    # Google shows only a thumbnail unless the page opts in (j2wtalent 2026-12-22: missing on every page, never flagged).
+    if not preview and "noindex" not in robots:
+        L("PASS" if "max-image-preview:large" in robots else "WARN", "seo/meta-robots", "max-image-preview:large" if "max-image-preview:large" in robots else "no max-image-preview:large")
     L("PASS" if p.meta("name", "twitter:card") else "WARN", "foundations/open-graph", f"twitter:card {(p.meta('name', 'twitter:card') or ['missing'])[0]}")
     L("PASS" if p.meta("name", "theme-color") else "WARN", "foundations/theme-color", (p.meta("name", "theme-color") or ["missing"])[0])
     L("PASS" if p.meta("name", "color-scheme") else "WARN", "foundations/color-scheme", (p.meta("name", "color-scheme") or ["missing"])[0])
@@ -225,6 +229,10 @@ def audit_page(url, preview):
         try:
             data = json.loads(j); types = [n.get("@type") for n in data.get("@graph", [data])]
             L("PASS", "seo/structured-data", f"JSON-LD {types}")
+            # A Person described here (it has a name, not just an @id reference) should carry a photo.
+            for n in data.get("@graph", [data]):
+                if n.get("@type") == "Person" and n.get("name") and not n.get("image"):
+                    L("WARN", "seo/structured-data", f"Person {n['name']} has no image")
         except Exception as e: L("FAIL", "seo/structured-data", f"JSON-LD block {i} does not parse: {e}")
     if not p.jsonld: L("WARN", "seo/structured-data", "no JSON-LD")
     h1 = p.headings.count(1)
@@ -278,12 +286,14 @@ def audit_indexing(base, preview, aliases, locs, limit, old_urls):
     if s == 0: rec("INFO", "seo/one-host", f"{other} does not answer (fine: nothing to index)")
     else: rec("PASS" if s in (301, 308) and loc.rstrip("/") == base else "FAIL", "seo/one-host", f"https://{other}/ answers {s}" + (f" -> {loc}" if loc else " (a second indexable copy)"))
     for a in aliases:
+        a = re.sub(r"^https?://", "", a).rstrip("/")   # a full URL is accepted too
         probe = "/" + (urllib.parse.urlparse(locs[1]).path.lstrip("/") if len(locs) > 1 else "")
         s, loc, h = no_follow(f"https://{a}{probe}")
         want = base + probe
         if s in (301, 308) and loc.rstrip("/") == want.rstrip("/"): rec("PASS", "seo/one-host", f"{a}{probe} -> {loc}")
         elif "noindex" in h.get("x-robots-tag", "").lower(): rec("WARN", "seo/one-host", f"{a} is noindex but not redirected: a 301 passes credit to {host}, noindex doesn't")
         elif s in (301, 308): rec("FAIL", "seo/one-host", f"{a}{probe} answers {s} -> {loc}, not {want}")
+        elif s == 0: rec("FAIL", "seo/one-host", f"{a}{probe} could not be reached: not checked")
         else: rec("FAIL", "seo/one-host", f"{a}{probe} answers {s}: an indexable copy of the site (301 it: starter functions/_middleware.js)")
     if not aliases: rec("WARN", "seo/one-host", "no --alias given: name the Pages project's <project>.pages.dev so it is checked")
     pages = [l for l in locs if not l.endswith(".xml")][:limit]

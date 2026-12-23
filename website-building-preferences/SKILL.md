@@ -385,7 +385,14 @@ GRT values are the **max-viewport** sizes. Generate Utopia `clamp()` steps so th
   the updated image?").** The new photo was in none of them: Person `image`, the page's own `ogImage` + alt, AboutPage
   `mainEntity` (the person) and `primaryImageOfPage`. Give JSON-LD a stable file under `/img/og/` (the page serves hashed
   derivatives) with a NEW filename, since `/img/*` is cached immutable. The starter now emits `max-image-preview:large`,
-  `twitter:image` and `twitter:image:alt`; site-audit.py doesn't check any of these yet.
+  `twitter:image` and `twitter:image:alt`, and site-audit.py warns when any of them, or a Person's `image`, is missing.
+- **Text beside an image: line up the letter tops with the image's top edge (Will, j2wtalent, 2026-12-22).** Two traps:
+  grt.css's `body h1` margin outranks a plain `h1 { margin-top: 0 }`, and the line box leaves a gap above the capitals.
+  Zero the margin on that h1, then pull it up by the measured gap (Newsreader at line-height 1.15: `-0.07em`) and check
+  at 3x zoom. A light-toned portrait on a light page needs a frame: a thin accent line plus a pale tinted mat, not white.
+- **Copy Will hasn't asked for gets cut (j2wtalent, 2026-12-22).** In one evening he removed an explanatory intro line in two
+  places and swapped "Tell me what's happening." / "What are you navigating?" for "Get in touch below" / "How can I
+  help?". Write plain labels and headings, no coaching line under them, and never reuse one sentence in several sections.
 - JSON-LD `@graph` with `@id` cross-links: Person ("Willie Jackson") or Organization, WebSite, BlogPosting,
   WebPage/CollectionPage, BreadcrumbList (`starter/src/_includes/jsonld.njk`). Use `eleventy-plugin-jackson-seo`
   instead if it's installed and covers the same ground.
