@@ -195,3 +195,20 @@ to make that token.
 - `GET /api/history/period/<start>` covers only 24 h after the start unless you pass `end_time`. Persistent notifications are not in `/api/states`:
   use the websocket's `persistent_notification/get`.
 
+
+## A yes/no question on the phone that a script can trust (2026-12-22)
+
+For a server that needs a person's approval without opening a port on it (worked example: homelab-ansible
+`scripts/maint-approval.py`):
+
+1. The script makes a random one-time code, stores it locally (0600), then calls `notify.mobile_app_<phone>` with
+   `data.actions` = `MAINT_YES_<code>` / `MAINT_NO_<code>` and a `tag`. `authenticationRequired: true` on an action asks for Face ID.
+2. An automation on the `mobile_app_notification_action` event copies `trigger.event.data.action` into an `input_text`, after a
+   template condition that matches the exact shape (`is match('^MAINT_(YES|NO)_[0-9A-F]{32}$')`).
+3. The script polls `/api/states/input_text.<x>` and compares with `hmac.compare_digest`. Spend the code before acting on it,
+   and act only on the items that were shown.
+
+- `input_text` helpers can only be created over the websocket (`input_text/create`), not REST. Automations: `POST /api/config/automation/config/<id>`.
+- Test without a phone: `POST /api/events/mobile_app_notification_action {"action": "..."}`. Try wrong shapes too.
+- With systemd `ExecCondition=` as a cheap "anything to do?" gate, exit 1 means skip **silently**, so a crash in the gate must
+  return 0 and let the main step fail where it is seen.
