@@ -177,3 +177,21 @@ to make that token.
   changes show instantly. Size any `for:` guard with that lag in mind.
 - When a toggle "doesn't work", read the logbook first. A raw entity change shows no
   `script.<x> started` line, which means the user hit the wrong entity, not that the script failed.
+
+## Kasa/Tapo devices on another VLAN, and giving an agent narrow control (2026-12-22)
+
+- **Add a Kasa plug by IP over REST** (discovery does not cross VLANs): `POST /api/config/config_entries/flow` `{"handler":"tplink"}`, then
+  `POST .../flow/<flow_id>` `{"host":"<ip>"}` returns `create_entry`. Reserve the address first. HS103 firmware 1.0.4 speaks the old local
+  protocol on TCP 9999 with no account; `get_sysinfo` there returns the name from the Kasa app. Newer firmware wants the TP-Link login.
+- **Never allow an agent `/api/services/switch/*`.** The UniFi integration exposes firewall policies as `switch.*`, and VPN toggles are switches
+  too. Make one HA script with a hard-coded list that stops with an error on anything else, and allow only `/api/services/script/<id>` in the
+  credential broker. Test the refusals first, by comparing every switch's state before and after, then one real change.
+- **Believe HA's history, not the agent's report.** `GET /api/logbook/<start>` shows what called what. An agent reported lights switched off that
+  had never changed, because its calls had been refused.
+- **A schedule for flaky devices:** repeat `turn_on`/`turn_off` for only the entities not yet in the target state, `homeassistant.update_entity`,
+  short delay, until none are missing or N tries; then a `persistent_notification` naming the ones that missed.
+- **Testing a time-triggered automation:** `automation.trigger` leaves `trigger.id` empty. Post a temporary copy with a time a minute ahead, plus
+  one entity that doesn't exist to exercise the retry, then `DELETE /api/config/automation/config/<id>`.
+- `GET /api/history/period/<start>` covers only 24 h after the start unless you pass `end_time`. Persistent notifications are not in `/api/states`:
+  use the websocket's `persistent_notification/get`.
+
