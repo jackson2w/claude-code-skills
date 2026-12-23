@@ -1087,3 +1087,24 @@ Order that worked, each step proven before the next (`hermes-ansible` `hermes-mo
 
 Traps: a loopback check with `ss` on the port also sees tailscaled's own Serve listener. The app lists two servers under one name if both
 9119 and 9120 are added; both show the same chats, and switching the old one off is reversible.
+
+## Testing compaction limits on a twin with a stand-in model (2026-12-22)
+
+Tool-heavy jobs can compact over and over: Hermes always keeps the newest tool results (30k to 97k tokens seen), so with
+`compression.threshold_tokens: 100000` each pass freed little and the next call was over the limit again. Read it from
+`agent.log`'s `context compression attempt telemetry` JSON: `current_estimated_tokens`, `protected_tail_tokens`,
+`middle_window_tokens`, `aux_call_duration_ms`, `commit_status`.
+
+- **Twin rehearsal without a real key:** a small OpenAI-compatible server on 127.0.0.1:9911 that offers `context_length` 1048576, answers
+  each main call with one more `terminal` tool call (`cat` of an 8 to 45 KB file) and each tool-less call with a 2k-token summary.
+  Point `providers.lunaroute.base_url`, `model.*` and `auxiliary.compression.*` at it, then run
+  `hermes chat --oneshot -Q --yolo -q "..."` at each limit. Result: 45 steps 5 → 1 compactions, 100 steps 10 → 3 at 200k.
+  It measures counts and tokens, not how long a real summary takes.
+- **Only bootstrap is needed** (`hermes-service-user-install`, `hermes-twin-bootstrap`; about 8 minutes), not the full series.
+- **The IPS blocks a key scan of a new twin.** Skip `ssh-keyscan`; use one shared connection with `StrictHostKeyChecking=accept-new`.
+
+## Pricing a day of Hermes on OpenRouter (2026-12-22)
+
+`agent.log`'s `API call #` lines carry `id=gen-…`; `GET /api/v1/generation?id=` with the same key returns the real `total_cost`. Sample
+about 15 per model per day and scale. Don't use the models list price: it shows the cheapest provider, and an account limited to a few
+providers can pay 7 times that (GLM-5.3). The log keeps about 1.5 days, so check the same day.
