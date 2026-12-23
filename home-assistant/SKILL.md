@@ -202,7 +202,9 @@ For a server that needs a person's approval without opening a port on it (worked
 `scripts/maint-approval.py`):
 
 1. The script makes a random one-time code, stores it locally (0600), then calls `notify.mobile_app_<phone>` with
-   `data.actions` = `MAINT_YES_<code>` / `MAINT_NO_<code>` and a `tag`. `authenticationRequired: true` on an action asks for Face ID.
+   `data.actions` = `MAINT_YES_<code>` / `MAINT_NO_<code>` and a `tag`. `authenticationRequired: true` on an action means
+   "phone must be unlocked": no Face ID prompt if it already is. On iOS the buttons need press-and-hold, and "Loading Actions…" shows first: letting
+   go on it dismisses the notification, so say "press and hold" in the message.
 2. An automation on the `mobile_app_notification_action` event copies `trigger.event.data.action` into an `input_text`, after a
    template condition that matches the exact shape (`is match('^MAINT_(YES|NO)_[0-9A-F]{32}$')`).
 3. The script polls `/api/states/input_text.<x>` and compares with `hmac.compare_digest`. Spend the code before acting on it,
