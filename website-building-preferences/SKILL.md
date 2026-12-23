@@ -381,6 +381,11 @@ GRT values are the **max-viewport** sizes. Generate Utopia `clamp()` steps so th
   purpose with `starter/scripts/og-crop.cjs` and looked at. Site default plus a per-page `ogImage` (each post uses its
   own photo). Without OG tags, Messages/LinkedIn pick an image themselves (Abernathy's preview showed the wrong
   photo, 2026-11-05). Share images are exempt from `Cross-Origin-Resource-Policy: same-site`.
+- **When a portrait or hero photo changes, change its tags in the same commit (j2wtalent, 2026-12-22; Will asked "including for
+  the updated image?").** The new photo was in none of them: Person `image`, the page's own `ogImage` + alt, AboutPage
+  `mainEntity` (the person) and `primaryImageOfPage`. Give JSON-LD a stable file under `/img/og/` (the page serves hashed
+  derivatives) with a NEW filename, since `/img/*` is cached immutable. The starter now emits `max-image-preview:large`,
+  `twitter:image` and `twitter:image:alt`; site-audit.py doesn't check any of these yet.
 - JSON-LD `@graph` with `@id` cross-links: Person ("Willie Jackson") or Organization, WebSite, BlogPosting,
   WebPage/CollectionPage, BreadcrumbList (`starter/src/_includes/jsonld.njk`). Use `eleventy-plugin-jackson-seo`
   instead if it's installed and covers the same ground.

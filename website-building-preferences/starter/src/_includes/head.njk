@@ -13,6 +13,8 @@
   {%- endif %}{% endfor %}
   {%- if not site.launched or noindex %}
   <meta name="robots" content="noindex, nofollow">
+  {%- else %}
+  <meta name="robots" content="max-image-preview:large">
   {%- endif %}
   <meta name="theme-color" content="{{ site.themeColor }}">
   <meta name="color-scheme" content="{{ site.colorScheme }}">
@@ -38,6 +40,8 @@
   <meta property="article:published_time" content="{{ date | dateToRfc3339 }}">
   {%- endif %}
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ site.url }}{{ ogImage or site.ogImage }}">
+  <meta name="twitter:image:alt" content="{{ ogImageAlt or site.ogImageAlt }}">
   {% include "jsonld.njk" %}
   {#- Prerender a page when the reader hovers over (or starts to tap) a link to it, so the click lands on a page that is
       already built (performance/speculation-rules). Chrome keeps at most two such pages; other browsers ignore this.
