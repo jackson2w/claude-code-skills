@@ -1103,6 +1103,9 @@ Tool-heavy jobs can compact over and over: Hermes always keeps the newest tool r
 - **Only bootstrap is needed** (`hermes-service-user-install`, `hermes-twin-bootstrap`; about 8 minutes), not the full series.
 - **The IPS blocks a key scan of a new twin.** Skip `ssh-keyscan`; use one shared connection with `StrictHostKeyChecking=accept-new`.
 
+- **After a restart, wait about 80 s before checking.** On 1.0.4 `/api/status` answers `gateway_not_ready` / `starting` until Telegram and push connect
+  (12-22: restarted 7:34:12 PM, connected 7:35:32 PM). `systemctl` already says active.
+
 ## Pricing a day of Hermes on OpenRouter (2026-12-22)
 
 `agent.log`'s `API call #` lines carry `id=gen-…`; `GET /api/v1/generation?id=` with the same key returns the real `total_cost`. Sample
