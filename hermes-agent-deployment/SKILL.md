@@ -1111,3 +1111,11 @@ Tool-heavy jobs can compact over and over: Hermes always keeps the newest tool r
 `agent.log`'s `API call #` lines carry `id=gen-…`; `GET /api/v1/generation?id=` with the same key returns the real `total_cost`. Sample
 about 15 per model per day and scale. Don't use the models list price: it shows the cheapest provider, and an account limited to a few
 providers can pay 7 times that (GLM-5.3). The log keeps about 1.5 days, so check the same day.
+
+## Restoring a missing `HASS_TOKEN` placeholder also wakes the Home Assistant event feed (2026-12-22)
+
+- Chuka's `ha_` tools had been missing since about October because `gateway.env` had no `HASS_TOKEN` placeholder. Nothing
+  flagged it: he improvised with an old script and reported lights switched off that had never changed. If an agent's vendor
+  tools seem to be gone, check that the placeholder variable is still in the gateway's environment.
+- Putting the placeholder back is not only a tools change: it would also start the Home Assistant event feed. Pin the feed
+  off in the same change (hermes-ansible b15471e for the placeholder, bbb853a for the pin), then restart the gateway.
