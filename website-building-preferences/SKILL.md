@@ -123,6 +123,11 @@ description: >-
   of the inline box, and the gap grows with the font's descent (5px on a 42px display face). Draw both as background
   layers at one measured height (`background-position: 0 calc(100% - var(--ul-lift))`, lift measured per font by
   screenshot row-scan), and keep the resting position exactly where the old underline was.
+- **Drawn underlines and section depth (j2wtalent redesign, 2026-12-25; code in j2wtalent-notes `redesign-2027/src/css/a.css`).** A
+  background-image underline cuts through g, p and y (no skip-ink): give the link a `text-shadow` halo in the section's own colour. A base
+  `:hover { background: … }` shorthand wipes a gradient set on the element, so repeat the whole gradient in the hover rule. Shade a section's top
+  edge with a `no-repeat` linear-gradient, not an inset `box-shadow`, which bleeds down the sides. Will asked for all three: animated
+  hover and focus touches, phrases that roll in one spot (reserve the widest phrase's width so nothing moves), and a 1px border plus shading between sections.
 - **Image search audit (2026-11-18, both sites).** Crawl the served site (every sitemap page) for: alt present and specific,
   width/height, AVIF/WebP with a JPEG `src` (the URL Google indexes), og:image + og:image:alt + twitter:image:alt, robots
   `max-image-preview:large` at launch (and no X-Robots-Tag noindex left on image files), and, in a real browser at phone and
