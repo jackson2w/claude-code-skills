@@ -111,6 +111,9 @@ Monitoring, reporting, access, and secrets across the whole fleet rather than an
 
 ## Cloudflare
 
+- **cloudflare-worker-external-apis** — a Worker that signs someone in to Google, keeps the refresh token and calls outside APIs: least-privilege
+  Calendar scopes, one-at-a-time bookings in a Durable Object, lost-answer handling, and end-to-end tests with a stand-in server.
+
 The skills from `cloudflare/skills` (cloudflare, wrangler, workers-best-practices, agents-sdk,
 durable-objects, sandbox-stable, workers-profiling, turnstile-spin, web-perf, cloudflare-email-service,
 cloudflare-one, cloudflare-one-migrations) are plain copies of upstream `1a33048` (2026-10-31), reviewed

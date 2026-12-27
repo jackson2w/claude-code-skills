@@ -28,6 +28,10 @@ listing work as recorded when it is not yet committed is worse than no email.
 Skip only when nothing is outstanding: no unverified claim, no owed work, nothing blocked on Will.
 Say so in one line rather than sending an email with five empty sections.
 
+## What never goes in it
+
+Topics the person has said must not be saved or repeated (check the feedback memories for a "never saved" rule). Leave them out completely: no summary, no "we also discussed", no hint in the subject line.
+
 ## The five sections, in order
 
 ### 1. Flags — claimed but not proven
