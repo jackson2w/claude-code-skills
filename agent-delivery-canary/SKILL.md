@@ -40,6 +40,8 @@ Check any existing agent monitor against these before adding to it.
 worsened (>1.5×), and on days 1/2/3 then every 7th day while a fault stands. Never permanently
 silent, never a daily nag. "Silent on no change" must never mean "silent while broken."
 
+**"New" means a new kind of problem, not only "healthy became unhealthy" (2026-12-27).** Keep alerted state per check or problem kind, so a second, different fault pages even while an older one is still open. `agent-peer-watch` (R-0536, homelab-ansible 2cc6455) and the approval-gate tamper alerts (R-0778, now per check, hermes-ansible ae7c22e) both needed this fix. Test it: hold one fault open, inject a different one, and expect a second page.
+
 Make the state paths and time window env-overridable (`HSC_*`, `DAH_*`, `CANARY_*`) — multi-run
 escalation logic **cannot be verified by running the script once**, and replaying it against
 synthetic state is the only practical test.
