@@ -251,6 +251,27 @@ browser action targets an internal host, and both of its defects were in the wor
 Rule: every step a gate takes before deciding (resolving, parsing, reading a file) needs a bound and a
 fail-closed answer, and its own tests. A gate that can be stalled or confused is a gate that can be skipped.
 
+## Quotes, line breaks and `cd`: what the tokenizer still missed (2026-12-27)
+
+The position tokenizer splits on text, not on shell grammar. Four ordinary shapes got through both Hermes gates for weeks:
+
+- **An exemption flag found in the wrong place.** `--draft` excused a send, and it was found in a quoted body, a comment, an
+  option's value and after `--`. Read an exemption from properly parsed words, and treat "can't parse" as not exempt.
+- **A backslash at the end of a line.** Splitting on newlines hid `tool \<newline> verb`. Join continued lines, and also read each
+  continued line on its own (after a comment it is a real command). Inside `bash -c "..."` a continuation has two backslashes.
+- **A quoted separator before the interesting option.** `--summary "a & b" --attendees x` cut the guests off. Once the verb is
+  found, look for the option in the whole command.
+- **`cd dir && python3 x.py`.** The gate looked for x.py in its own directory and stayed silent when it wasn't there. Follow
+  literal `cd` targets; ask when the target or the file can't be found.
+- Also check for a global option before the subcommand (`tool --json verb`).
+
+**Fuzz against a real shell, not only your own examples.** `hermes-ansible/playbooks/files/approval-gates-fuzz.py` builds random
+commands, runs them in bash with fake tools that only log their arguments, and compares what ran with the verdict. It took the
+gates from 1,882 missed in 4,000 to 0 in 20,000, and found cases nobody had written down after 227 hand-written tests passed.
+
+Deploying two gates at once: each install playbook ends by comparing *every* gate with git, so the first one fails until the
+second has run. Run both, then the first again.
+
 ## Live-fire protocol — three cases, and the third is not optional
 
 A gate verified only by harnesses is a gate that has never been observed. Harnesses cannot
