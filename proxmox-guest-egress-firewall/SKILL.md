@@ -69,6 +69,12 @@ OUT ACCEPT -p udp -dport 3478                     # Tailscale STUN
 
 Rules are evaluated in order; the specific `.53`/`.1` accepts must come before the `+private` drop.
 
+**The private ranges miss the gateway's public side (2027-01-02, pi-trial CT 116).** With `OUT ACCEPT tcp 443`, a guest could open the
+UniFi gateway's login page on the house's own PUBLIC address, although every private address was blocked. The address is dynamic, so a
+static rule isn't enough: a root timer inside the guest relearns it and drops it with nftables (homelab-ansible
+`files/pi-trial/block-home-ip.sh`). Always test the public address on 443, 80 and 22, and run the same targets from a normal host first,
+because a target that answers nobody proves nothing.
+
 ## What the allowlist breaks, and the fixes
 
 - **apt:** Debian cloud images use `http://` mirrors (`/etc/apt/mirrors/debian*.list`), and port
